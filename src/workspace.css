@@ -58,4 +58,10 @@
 .chat-sources ul { margin:.35rem 0; padding-inline-start:1.2rem; }
 
 .owner-access-options{display:flex;gap:8px}.owner-access-options button{flex:1;min-height:44px}
-.startup-readiness{display:flex;align-items:flex-start;gap:10px;padding:12px 14px;margin:12px 0 18px;border:1px solid #cbdced;border-radius:10px;background:#f2f7fc;color:#24496a;font-size:13px;line-height:1.6;flex-wrap:wrap}.startup-readiness svg{flex-shrink:0;margin-top:3px}.startup-readiness>span{flex:1;min-width:150px}.startup-readiness .secondary-btn{min-height:40px}
+/* Connection feedback never changes the sign-in form layout. */
+.connection-notice-region{position:fixed;right:24px;bottom:max(24px,env(safe-area-inset-bottom));z-index:100;width:min(390px,calc(100vw - 32px));pointer-events:none}
+.connection-notice{display:flex;align-items:flex-start;gap:12px;padding:16px 18px;border:1px solid #d2dfec;border-radius:12px;background:#fff;color:#163a58;box-shadow:0 8px 28px #0d243b24;pointer-events:auto;font-size:14px;line-height:1.5;animation:connection-notice-in .18s ease-out}
+.connection-notice>svg{flex-shrink:0;margin-top:2px}.connection-notice>div{flex:1}.connection-notice strong{font-size:14px;font-weight:650}.connection-notice p{margin:4px 0 0;color:#526b80;font-size:13px}.connection-notice button{align-self:center;border:0;border-radius:6px;padding:10px 6px;background:transparent;color:#174a79;font:inherit;font-weight:650;cursor:pointer;min-height:44px}.connection-notice button:focus-visible{outline:2px solid #2864b0;outline-offset:2px}.connection-notice--ready>svg{color:#21805a}
+@keyframes connection-notice-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:600px){.connection-notice-region{right:16px;bottom:max(16px,env(safe-area-inset-bottom))}}
+@media(prefers-reduced-motion:reduce){.connection-notice{animation:none}}

@@ -10,7 +10,7 @@ function WorkspaceDialog({label,close,children}:{label:string;close:()=>void;chi
 
 type AccessRole = 'owner' | 'member';
 
-export function SignIn({ ready, connection, retryConnection }: { ready: (role: AccessRole) => Promise<void>; connection:StartupState; retryConnection:()=>void }) {
+export function SignIn({ ready, connection }: { ready: (role: AccessRole) => Promise<void>; connection:StartupState }) {
   const [role, setRole] = useState<AccessRole | null>(null);
   const [mode, setMode] = useState<'signin' | 'signup' | 'email'>('signin');
   const [status, setStatus] = useState<{ setupRequired: boolean; ownerNeedsEmail: boolean; sessionRole?: AccessRole } | null>(null);
@@ -41,9 +41,6 @@ export function SignIn({ ready, connection, retryConnection }: { ready: (role: A
       .finally(()=>{clearTimeout(timer);if(active)setAccessLoading(false);});
     return()=>{active=false;controller.abort();clearTimeout(timer);};
   },[role,connection,accessAttempt]);
-  const connectionNotice=<div className="startup-readiness" role="status" aria-live="polite">
-    {connection==='connecting'?<><LoaderCircle size={15} className="spin" aria-hidden="true"/><span>Connecting to workspace… The demo server may take about a minute to wake. You can fill in your details.</span></>:connection==='error'?<><span>We couldn’t connect to the workspace. Your entries are still here.</span><button type="button" className="secondary-btn" onClick={retryConnection}>Retry connection</button></>:<><ShieldCheck size={15} aria-hidden="true"/><span>Workspace ready{accessLoading?' · Checking sign-in access…':''}</span></>}
-  </div>;
   async function enter(resume = false) {
     if (!role || connection!=='ready' || !status || accessLoading) return;
     setBusy(true);
@@ -61,7 +58,7 @@ export function SignIn({ ready, connection, retryConnection }: { ready: (role: A
 
   if (!role) return <section className="signin-panel" aria-labelledby="access-heading">
     <h2 id="access-heading">Select account</h2>
-    <p>Select a profile to continue.</p>{connectionNotice}
+    <p>Select a profile to continue.</p>
     <div className="role-options">
       <button className="secondary-btn role-option" type="button" onClick={() => void choose('owner')}>
         <span className="role-icon"><ShieldCheck size={22} aria-hidden="true"/></span><span><strong>Business owner</strong><small>Create a workspace and manage your team.</small></span><ChevronRight size={17} aria-hidden="true"/>
@@ -76,7 +73,7 @@ export function SignIn({ ready, connection, retryConnection }: { ready: (role: A
     <button className="text-btn role-back" type="button" disabled={busy} onClick={() => { setRole(null); setCode(''); setShowCode(false); setEmail(''); setError(''); }}><ArrowLeft size={16}/>Choose a role</button>
     <h2>{setup ? 'Create your owner account' : migrate ? 'Set your owner sign-in email' : role === 'owner' ? 'Sign in as business owner' : 'Sign in as team member'}</h2>
     <div className="auth-form-card">
-      {connectionNotice}
+      
       {role === 'owner' && <div className="owner-access-options" role="group" aria-label="Owner access">
         {(['signin', 'signup'] as const).map(option => <button key={option} type="button" className={mode === option ? 'primary-btn' : 'secondary-btn'} aria-pressed={mode === option} disabled={busy} onClick={() => { setMode(option); setCode(''); setShowCode(false); setError(''); }}>{option === 'signin' ? 'Sign in' : 'Sign up'}</button>)}
       </div>}
@@ -93,7 +90,7 @@ export function SignIn({ ready, connection, retryConnection }: { ready: (role: A
             {showCode ? <EyeOff size={18} aria-hidden="true"/> : <Eye size={18} aria-hidden="true"/>}
           </button>
         </div>
-        <button disabled={busy || connection!=='ready' || !status || accessLoading} className="primary-btn">{busy ? <LoaderCircle className="spin" size={16}/> : <LogIn size={16}/>} {setup ? 'Create account' : migrate ? 'Save email and sign in' : 'Sign in'}</button>
+        <button disabled={busy || connection!=='ready' || !status || accessLoading} className="primary-btn">{busy ? <LoaderCircle className="spin" size={16}/> : <LogIn size={16}/>} {connection==='connecting' ? 'Connecting…' : connection==='error' ? 'Waiting for connection' : accessLoading ? 'Checking access…' : setup ? 'Create account' : migrate ? 'Save email and sign in' : 'Sign in'}</button>
       </>}
       {error && <p role="alert" className="form-error">{error}{!status && connection==='ready' && <button type="button" className="text-btn" onClick={()=>setAccessAttempt(v=>v+1)}>Retry access check</button>}</p>}
     </div>

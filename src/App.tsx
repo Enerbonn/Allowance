@@ -1,3 +1,4 @@
+import {ConnectionNotice} from './ConnectionNotice';
 import {restoreStartupSession, type StartupState} from './startup';
 import { KoaAvatar } from './KoaAvatar';
 import React, { useEffect, useState, useRef } from 'react';
@@ -187,7 +188,8 @@ function App() {
 
   if (!data) return <div className="welcome">
     <AuthBrandingPanel />
-    <main className="welcome-form" id="main"><SignIn ready={enter} connection={startupState} retryConnection={()=>setStartupAttempt(value=>value+1)}/></main>
+    <main className="welcome-form" id="main"><SignIn ready={enter} connection={startupState}/></main>
+    <ConnectionNotice state={startupState} retry={()=>setStartupAttempt(value=>value+1)}/>
   </div>;
 
   function renderNavItem({ name, icon: Icon }: typeof primaryNav[number] | typeof workspaceNav[number] | typeof connectionsNav) {
