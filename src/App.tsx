@@ -1,3 +1,4 @@
+import {restoreStartupSession, type StartupState} from './startup';
 import { KoaAvatar } from './KoaAvatar';
 import React, { useEffect, useState, useRef } from 'react';
 import { ArrowUpRight, ArrowRight, ArrowDownToLine, Plus, Search, X, Check, ChevronRight, ChevronDown, ShieldCheck, Wallet, LayoutDashboard, FileText, Users, SlidersHorizontal, Activity, Settings, Command, CircleHelp, Clock3, CheckCircle2, CircleAlert, Layers3, LogOut, Pause, Play, ExternalLink, LoaderCircle, RefreshCw, ReceiptText, LockKeyhole, PanelRightClose, Menu, Link, Send, CreditCard, FolderOpen, CircleDot, MessageSquare, Upload } from 'lucide-react';
@@ -46,7 +47,8 @@ function App() {
   const memberRouteDenied = data?.person.role === 'member' && !primaryNav.some(item => item.name === route.page);
   const { page, requestId: selected, projectId } = memberRouteDenied ? { page: 'Overview' as const } : route;
   const projectFilter = projectId ?? '';
-  const [checkingSession, setCheckingSession] = useState(true);
+  const [startupState, setStartupState] = useState<StartupState>('connecting');
+  const [startupAttempt, setStartupAttempt] = useState(0);
   const [filter, setFilter] = useState('all'), [search, setSearch] = useState('');
   const [modal, setModal] = useState<'new' | 'identity' | 'help' | 'people' | 'projects' | 'tasks' | 'suppliers' | null>(null), [error, setError] = useState(''), [toast, setToast] = useState(''), [mobileNav, setMobileNav] = useState(false);
   const [busy, setBusy] = useState('');
@@ -80,15 +82,16 @@ function App() {
   }
   useEffect(() => {
     let active = true;
-    void api<Data>('/bootstrap').then(next => {
+    const controller = new AbortController();
+    setStartupState('connecting');
+    const timer = window.setTimeout(() => controller.abort(), 90000);
+    void restoreStartupSession<Data>(controller.signal).then(next => {
       if (!active) return;
-      activeRole.current = next.person.role;
-      setData(next);
-    }).catch(() => {
-      // The role picker handles sign-in when there is no usable session.
-    }).finally(() => { if (active) setCheckingSession(false); });
-    return () => { active = false; };
-  }, []);
+      if(next){activeRole.current = next.person.role;setData(next);}
+      setStartupState('ready');
+    }).catch(() => {if(active)setStartupState('error');}).finally(()=>window.clearTimeout(timer));
+    return () => {active=false;controller.abort();window.clearTimeout(timer);};
+  }, [startupAttempt]);
   useEffect(() => {
     if (!memberRouteDenied) return;
     window.history.replaceState(null, '', pagePath('Overview'));
@@ -180,11 +183,11 @@ function App() {
     }
   }
 
-  if (checkingSession) return <main className="loading-page" role="status"><LoaderCircle size={22} className="spin" aria-hidden="true"/>Opening your workspace…</main>;
+
 
   if (!data) return <div className="welcome">
     <AuthBrandingPanel />
-    <main className="welcome-form" id="main"><SignIn ready={enter}/></main>
+    <main className="welcome-form" id="main"><SignIn ready={enter} connection={startupState} retryConnection={()=>setStartupAttempt(value=>value+1)}/></main>
   </div>;
 
   function renderNavItem({ name, icon: Icon }: typeof primaryNav[number] | typeof workspaceNav[number] | typeof connectionsNav) {

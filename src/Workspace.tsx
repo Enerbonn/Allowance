@@ -1,3 +1,4 @@
+import type {StartupState} from './startup';
 import { KoaAvatar } from './KoaAvatar';
 import React,{useEffect,useState,useRef} from 'react';
 import {Eye,EyeOff,KeyRound,Plus,ShieldCheck,Save,X,Copy,Trash2,LogIn,Users,LoaderCircle,ArrowLeft,ChevronRight} from 'lucide-react';
@@ -9,7 +10,7 @@ function WorkspaceDialog({label,close,children}:{label:string;close:()=>void;chi
 
 type AccessRole = 'owner' | 'member';
 
-export function SignIn({ ready }: { ready: (role: AccessRole) => Promise<void> }) {
+export function SignIn({ ready, connection, retryConnection }: { ready: (role: AccessRole) => Promise<void>; connection:StartupState; retryConnection:()=>void }) {
   const [role, setRole] = useState<AccessRole | null>(null);
   const [mode, setMode] = useState<'signin' | 'signup' | 'email'>('signin');
   const [status, setStatus] = useState<{ setupRequired: boolean; ownerNeedsEmail: boolean; sessionRole?: AccessRole } | null>(null);
@@ -23,23 +24,28 @@ export function SignIn({ ready }: { ready: (role: AccessRole) => Promise<void> }
   const setup = role === 'owner' && mode === 'signup';
   const migrate = role === 'owner' && mode === 'email';
 
-  async function choose(nextRole: AccessRole) {
-    setRole(nextRole);
-    setMode('signin');
-    setStatus(null);
-    setError('');
-    setBusy(true);
-    try {
-      const access = await api('/auth/status');
-      setStatus(access);
-      if (nextRole === 'owner' && access.setupRequired) setMode('signup');
-    }
-    catch (e) { setError((e as Error).message); }
-    finally { setBusy(false); }
+  function choose(nextRole: AccessRole) {
+    setRole(nextRole);setMode('signin');setError('');
   }
-
+  const [accessAttempt,setAccessAttempt]=useState(0);
+  const [accessLoading,setAccessLoading]=useState(false);
+  useEffect(()=>{
+    if(!role || connection!=='ready')return;
+    let active=true;const controller=new AbortController();
+    const timer=window.setTimeout(()=>controller.abort(),15000);
+    setAccessLoading(true);setStatus(null);setError('');
+    void fetch('/api/auth/status',{headers:{'x-allowance-client':'local-prototype'},signal:controller.signal,cache:'no-store'})
+      .then(async response=>{if(!response.ok)throw Error('Could not check workspace access.');return response.json();})
+      .then(access=>{if(active)setStatus(access);})
+      .catch(()=>{if(active)setError('Workspace access could not be checked. Retry the connection. Your entries are still here.');})
+      .finally(()=>{clearTimeout(timer);if(active)setAccessLoading(false);});
+    return()=>{active=false;controller.abort();clearTimeout(timer);};
+  },[role,connection,accessAttempt]);
+  const connectionNotice=<div className="startup-readiness" role="status" aria-live="polite">
+    {connection==='connecting'?<><LoaderCircle size={15} className="spin" aria-hidden="true"/><span>Connecting to workspace… The demo server may take about a minute to wake. You can fill in your details.</span></>:connection==='error'?<><span>We couldn’t connect to the workspace. Your entries are still here.</span><button type="button" className="secondary-btn" onClick={retryConnection}>Retry connection</button></>:<><ShieldCheck size={15} aria-hidden="true"/><span>Workspace ready{accessLoading?' · Checking sign-in access…':''}</span></>}
+  </div>;
   async function enter(resume = false) {
-    if (!role) return;
+    if (!role || connection!=='ready' || !status || accessLoading) return;
     setBusy(true);
     setError('');
     try {
@@ -55,7 +61,7 @@ export function SignIn({ ready }: { ready: (role: AccessRole) => Promise<void> }
 
   if (!role) return <section className="signin-panel" aria-labelledby="access-heading">
     <h2 id="access-heading">Select account</h2>
-    <p>Select a profile to continue.</p>
+    <p>Select a profile to continue.</p>{connectionNotice}
     <div className="role-options">
       <button className="secondary-btn role-option" type="button" onClick={() => void choose('owner')}>
         <span className="role-icon"><ShieldCheck size={22} aria-hidden="true"/></span><span><strong>Business owner</strong><small>Create a workspace and manage your team.</small></span><ChevronRight size={17} aria-hidden="true"/>
@@ -70,14 +76,14 @@ export function SignIn({ ready }: { ready: (role: AccessRole) => Promise<void> }
     <button className="text-btn role-back" type="button" disabled={busy} onClick={() => { setRole(null); setCode(''); setShowCode(false); setEmail(''); setError(''); }}><ArrowLeft size={16}/>Choose a role</button>
     <h2>{setup ? 'Create your owner account' : migrate ? 'Set your owner sign-in email' : role === 'owner' ? 'Sign in as business owner' : 'Sign in as team member'}</h2>
     <div className="auth-form-card">
-      {!status && busy && <p role="status">Checking workspace access…</p>}
+      {connectionNotice}
       {role === 'owner' && <div className="owner-access-options" role="group" aria-label="Owner access">
         {(['signin', 'signup'] as const).map(option => <button key={option} type="button" className={mode === option ? 'primary-btn' : 'secondary-btn'} aria-pressed={mode === option} disabled={busy} onClick={() => { setMode(option); setCode(''); setShowCode(false); setError(''); }}>{option === 'signin' ? 'Sign in' : 'Sign up'}</button>)}
       </div>}
-      {status && <>
-        {!setup && !migrate && status.sessionRole === role && <button className="secondary-btn" type="button" disabled={busy} onClick={() => void enter(true)}>Continue existing session</button>}
+      {<>
+        {!setup && !migrate && status?.sessionRole === role && <button className="secondary-btn" type="button" disabled={busy} onClick={() => void enter(true)}>Continue existing session</button>}
         <p>{setup ? 'Enter your name and email, then choose a password.' : migrate ? 'Enter your current owner code once to add your email.' : role === 'owner' ? 'Enter your email and password.' : 'Use the email and private access code your owner gave you.'}</p>
-        {role === 'owner' && mode === 'signin' && status.ownerNeedsEmail && <button className="text-btn" type="button" disabled={busy} onClick={() => { setMode('email'); setError(''); }}>Add an email to an older owner account</button>}
+        {role === 'owner' && mode === 'signin' && status?.ownerNeedsEmail && <button className="text-btn" type="button" disabled={busy} onClick={() => { setMode('email'); setError(''); }}>Add an email to an older owner account</button>}
         {setup && <label>Your name<input autoComplete="name" required minLength={2} maxLength={80} value={name} onChange={e => setName(e.target.value)}/></label>}
         <label>Email<input type="email" autoComplete="username" required maxLength={254} value={email} onChange={e => setEmail(e.target.value)}/></label>
         <label htmlFor="signin-credential">{credentialLabel}</label>
@@ -87,9 +93,9 @@ export function SignIn({ ready }: { ready: (role: AccessRole) => Promise<void> }
             {showCode ? <EyeOff size={18} aria-hidden="true"/> : <Eye size={18} aria-hidden="true"/>}
           </button>
         </div>
-        <button disabled={busy} className="primary-btn">{busy ? <LoaderCircle className="spin" size={16}/> : <LogIn size={16}/>} {setup ? 'Create account' : migrate ? 'Save email and sign in' : 'Sign in'}</button>
+        <button disabled={busy || connection!=='ready' || !status || accessLoading} className="primary-btn">{busy ? <LoaderCircle className="spin" size={16}/> : <LogIn size={16}/>} {setup ? 'Create account' : migrate ? 'Save email and sign in' : 'Sign in'}</button>
       </>}
-      {error && <p role="alert" className="form-error">{error}</p>}
+      {error && <p role="alert" className="form-error">{error}{!status && connection==='ready' && <button type="button" className="text-btn" onClick={()=>setAccessAttempt(v=>v+1)}>Retry access check</button>}</p>}
     </div>
   </form>;
 }

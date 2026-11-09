@@ -58,3 +58,4 @@
 .chat-sources ul { margin:.35rem 0; padding-inline-start:1.2rem; }
 
 .owner-access-options{display:flex;gap:8px}.owner-access-options button{flex:1;min-height:44px}
+.startup-readiness{display:flex;align-items:flex-start;gap:10px;padding:12px 14px;margin:12px 0 18px;border:1px solid #cbdced;border-radius:10px;background:#f2f7fc;color:#24496a;font-size:13px;line-height:1.6;flex-wrap:wrap}.startup-readiness svg{flex-shrink:0;margin-top:3px}.startup-readiness>span{flex:1;min-width:150px}.startup-readiness .secondary-btn{min-height:40px}
