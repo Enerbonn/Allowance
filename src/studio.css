@@ -4,7 +4,7 @@
 .welcome { display:grid;grid-template-columns:minmax(0,1.04fr) minmax(0,.96fr);align-items:stretch;padding:18px;background:#fff;gap:0;min-height:100dvh; }
 .welcome .studio-art { min-height:0;position:relative;overflow:hidden;isolation:isolate;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;padding:clamp(24px,4vw,62px);border-radius:28px;background:radial-gradient(ellipse at 61% 44%,#386db263,transparent 49%),linear-gradient(165deg,#0c223a 24%,#183c69 67%,#245e9e);color:#f3f7ff; }
 .brand.koaspend-brand {display:inline-flex;align-items:center;gap:9px;text-decoration:none;color:var(--studio-ink);}
-.brand.koaspend-brand img {object-fit:contain; width:43px;height:40px;}
+.brand.koaspend-brand img {object-fit:contain; width:48px;height:48px;}
 .studio-art .brand, .studio-caption {position:relative;z-index:2;}
 .studio-scene {position:relative;flex:1 1 300px;align-self:stretch;display:grid;place-items:center;min-height:230px;}
 .studio-scene img,.scene-orbit {position:absolute;}

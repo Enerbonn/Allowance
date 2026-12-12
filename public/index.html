@@ -17,8 +17,9 @@
 <link rel="stylesheet" href="/story/marquee.css"><script src="/story/marquee.js" defer></script>
 <link rel="stylesheet" href="/story/chapters.css"><link rel="stylesheet" href="/story/world.css"><link rel="stylesheet" href="/story/shell.css"><script src="/story/world-land.js" defer></script><script src="/story/world.js" defer></script>
 <link rel="stylesheet" href="/story/policy.css"><link rel="stylesheet" href="/story/journey.css"><script src="/story/policy.js" defer></script>
+<link rel="stylesheet" href="/story/account.css">
 <link rel="stylesheet" href="/story/account-roles.css">
-<script src="/story/account-roles.js" defer></script>
+<script src="/story/account.js?v=33" defer></script>
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -31,11 +32,11 @@
 </defs></svg>
 <a class="skip" href="#journey">Skip to the story</a>
 <header class="floating"><div class="wrap bar">
-<a href="#top" class="brand"><img src="/story/assets/logo.png" alt="">KoaSpend</a>
+<a href="#top" class="brand"><img src="/story/assets/koa-mark.svg" alt="">KoaSpend</a>
 <nav id="navigation" aria-label="Main"><a href="#journey">How it works</a><a href="#controls">Spending controls</a><a href="#global">Global reach</a></nav>
 <div class="actions">
-<button class="btn log-in" type="button" aria-haspopup="dialog" aria-controls="account">Log in</button>
-<button class="btn navy sign-in" type="button" aria-haspopup="dialog" aria-controls="account">Sign in</button><button class="circle menu" aria-controls="navigation" aria-expanded="false" aria-label="Menu"><svg><use href="#menu"/></svg></button></div>
+<button class="account-switch" id="switchAccount" type="button" aria-label="Switch account" title="Switch account" aria-haspopup="dialog" aria-controls="account" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h15m-4-4 4 4-4 4M21 16H6m4 4-4-4 4-4"/></svg><span>Switch account</span></button>
+<a class="btn navy sign-in" href="/login" data-account-entry aria-haspopup="dialog" aria-controls="account"><span>Sign in</span></a><button class="circle menu" aria-controls="navigation" aria-expanded="false" aria-label="Menu"><svg><use href="#menu"/></svg></button></div>
 </div></header>
 <main id="top">
 <section class="hero" data-reveal>
@@ -58,7 +59,7 @@
 <p>Koa helps your team request what they need.<br class="wide"> You set the rules and track every payment.</p>
 <div class="buttons hero-actions">
   <a class="btn blue" href="#journey">How it works<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v17m-7-7 7 7 7-7"/></svg></a>
-  <button class="btn light sign-in" type="button" aria-haspopup="dialog" aria-controls="account">Sign in<svg aria-hidden="true"><use href="#enter-account"/></svg></button>
+  <a class="btn light sign-in" href="/login" data-account-entry aria-haspopup="dialog" aria-controls="account"><span>Sign in</span><svg aria-hidden="true"><use href="#enter-account"/></svg></a>
 </div>
 </div>
 <div class="heroArt">
@@ -68,11 +69,11 @@
 <div class="assembly"><div class="tilt">
 <button class="mascot buddy" type="button" aria-label="Give Koa a tap" title="Tap Koa for a wink"><img src="/story/assets/koa-3d.webp" fetchpriority="high" alt="Koa, a smiling gray koala with a turquoise headset"></button>
 <button class="flip" aria-pressed="false" aria-label="Flip KoaSpend budget card. 65 available, 20 reserved, 15 paid, in XLM."><span class="faces"><span class="bank front">
-<span class="bankHead"><span class="card-brand"><img src="/story/assets/logo.png" width="500" height="500" alt="" draggable="false">KoaSpend</span><span class="turnIcon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 9a8 8 0 0 1 14-3l2 3m0-6v6h-6M19 15a8 8 0 0 1-14 3l-2-3m0 6v-6h6"/></svg></span></span>
+<span class="bankHead"><span class="card-brand"><img src="/story/assets/koa-mark.svg" width="500" height="500" alt="" draggable="false">KoaSpend</span><span class="turnIcon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 9a8 8 0 0 1 14-3l2 3m0-6v6h-6M19 15a8 8 0 0 1-14 3l-2-3m0 6v-6h6"/></svg></span></span>
 <span class="balance"><strong>65</strong> XLM <span>available</span></span>
 <span class="meter"><i></i><i></i><i></i></span>
 <span class="legend"><span>Available <b>65</b></span><span>Reserved <b>20</b></span><span>Paid <b>15</b></span></span>
-</span><span class="bank back"><span class="bankHead"><span class="card-brand"><img src="/story/assets/logo.png" width="500" height="500" alt="" draggable="false">KoaSpend</span><span class="again">Flip back</span></span><span class="backRow">Project budget <b>100 XLM</b></span><span class="backRow">Design assets <b>20 reserved</b></span><span class="backRow">Research resource <b>15 paid</b></span></span></span></button></div></div>
+</span><span class="bank back"><span class="bankHead"><span class="card-brand"><img src="/story/assets/koa-mark.svg" width="500" height="500" alt="" draggable="false">KoaSpend</span><span class="again">Flip back</span></span><span class="backRow">Project budget <b>100 XLM</b></span><span class="backRow">Design assets <b>20 reserved</b></span><span class="backRow">Research resource <b>15 paid</b></span></span></span></button></div></div>
 </div></div>
 </section>
 <!-- MARQUEE SPEED is in pixels per second. Lower data-speed for slower movement. -->
@@ -187,7 +188,7 @@
           <img src="/story/assets/coin.webp" alt="">
         </div>
         <div class="request-record">
-          <div class="record-brand"><span><img src="/story/assets/logo.png" alt="">KoaSpend</span>
+          <div class="record-brand"><span><img src="/story/assets/koa-mark.svg" alt="">KoaSpend</span>
             <span class="record-stamp"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></svg><span>Paid</span></span>
           </div>
           <h4 id="record-name"></h4>
@@ -327,7 +328,7 @@
 <footer class="site-footer">
   <div class="footer-invite">
     <div class="wrap invite-inner">
-      <div><h2>Ready to use KoaSpend?</h2><button class="btn blue sign-in" type="button" aria-haspopup="dialog" aria-controls="account">Sign in<svg aria-hidden="true"><use href="#enter-account"/></svg></button></div>
+      <div><h2>Ready to use KoaSpend?</h2><a class="btn blue sign-in" href="/login" data-account-entry aria-haspopup="dialog" aria-controls="account"><span>Sign in</span><svg aria-hidden="true"><use href="#enter-account"/></svg></a></div>
       <div class="farewell" aria-hidden="true">
         <svg><use href="#star"/></svg><img class="footer-coin" src="/story/assets/coin.webp" alt="" loading="lazy">
         <img class="footer-koa" src="/story/assets/koa-3d.webp" alt="" loading="lazy" width="1448" height="1086">
@@ -337,21 +338,24 @@
   </div>
   <div class="wrap footer-inner">
     <div class="footer-main">
-      <div class="footer-brand"><a class="brand" href="#top"><img src="/story/assets/logo.png" alt="">KoaSpend</a><p>Team spending, made simple.</p></div>
+      <div class="footer-brand"><a class="brand" href="#top"><img src="/story/assets/koa-mark.svg" alt="">KoaSpend</a><p>Team spending, made simple.</p></div>
       <div class="footer-links" role="navigation" aria-label="Explore KoaSpend">
         <h3>Explore</h3><a href="#journey">How it works</a><a href="#controls">Spending controls</a><a href="#global">Global reach</a>
       </div>
       <div class="footer-links" role="navigation" aria-label="KoaSpend and page shortcuts">
-        <h3>Get started</h3><button class="sign-in" type="button" aria-haspopup="dialog" aria-controls="account">Sign in</button><a href="#top">Back to top</a>
+        <h3>Get started</h3><a class="sign-in" href="/login" data-account-entry aria-haspopup="dialog" aria-controls="account"><span>Sign in</span></a><a href="#top">Back to top</a>
       </div>
     </div>
     <div class="footer-base"><span>© 2026 KoaSpend</span><span><svg aria-hidden="true"><use href="#stellar"/></svg>Stellar Testnet prototype · No real payments</span></div>
   </div>
 </footer>
 <dialog id="account" aria-labelledby="accountTitle">
-  <button type="button" aria-label="Close account dialog" id="closeAccount"><svg aria-hidden="true"><use href="#close"/></svg></button>
+  <div class="account-top">
+    <span class="account-brand"><img src="/story/assets/koa-mark.svg" alt="" width="38" height="38">KoaSpend</span>
+    <button type="button" aria-label="Close account dialog" id="closeAccount"><svg aria-hidden="true"><use href="#close"/></svg></button>
+  </div>
   <div class="account-heading">
-    <h2 id="accountTitle" tabindex="-1" autofocus>Welcome!</h2>
+    <h2 id="accountTitle" tabindex="-1">Welcome!</h2>
     <img src="/story/assets/koa-3d.webp" alt="">
   </div>
   <div class="account-panel">
@@ -368,28 +372,26 @@
         </label>
       </fieldset>
       <p id="accountHelp">Enter your email and password.</p>
-      <form id="accountForm" method="dialog" autocomplete="off">
-        <label id="nameRow" hidden>Your name<input id="accountName" maxlength="80" disabled></label>
-        <label>Email<input type="email" id="accountEmail" required autocapitalize="none" spellcheck="false"></label>
+      <form id="accountForm" method="post">
+        <label id="nameRow" hidden>Your name<input id="accountName" autocomplete="name" minlength="2" maxlength="80" disabled></label>
+        <label>Email<input type="email" id="accountEmail" autocomplete="username" maxlength="254" required autocapitalize="none" spellcheck="false"></label>
         <div>
-          <label for="accountPassword">Password</label>
+          <label id="credentialLabel" for="accountPassword">Password</label>
           <div class="password-box">
-            <input id="accountPassword" type="password" required autocomplete="off">
+            <input id="accountPassword" type="password" required maxlength="128" autocomplete="current-password">
             <button type="button" id="showPassword" aria-label="Show password">
               <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M3 3l18 18"/></svg>
             </button>
           </div>
         </div>
+        <label id="tokenRow" hidden>Owner setup token<input id="setupToken" type="password" maxlength="128" autocomplete="off" disabled></label>
         <button class="account-primary" type="submit"><svg aria-hidden="true"><use href="#enter-account"/></svg><span>Sign in</span></button>
       </form>
-      <button type="button" id="switchAccountMode">Create an owner account</button>
-      <small class="account-note">Demo only. Use sample details. Nothing is sent or saved.</small>
+      <button type="button" class="account-link" id="switchAccountMode">Create an owner account</button>
+      <button type="button" class="account-link" id="migrateEmail" hidden>Add an email to an older owner account</button>
     </div>
-    <div id="accountResult" hidden>
-      <img src="/story/assets/shield.webp" alt="">
-      <p id="accountMessage"></p>
-      <button class="account-primary" type="button">Done</button>
-    </div>
+    <p id="accountFeedback" role="status" aria-live="polite" hidden></p>
+    <button type="button" class="account-link" id="retryAccount" hidden>Retry connection</button>
   </div>
 </dialog>
 </body></html>

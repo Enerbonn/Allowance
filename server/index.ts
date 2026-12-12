@@ -39,11 +39,7 @@ await persistence?.checkpoint();
 if (hostedOrigin) {
   app.get('/', (_req, res) => res.type('text/plain').send('Allowance API'));
 } else if (process.argv.includes('--production')) {
-  app.get('/', (req, res, next) => {
-    if (!Object.hasOwn(req.query, 'account')) return next();
-    res.redirect(302, '/login' + req.originalUrl.slice(1));
-  });
-  app.get('/login', (_req, res) => res.sendFile(resolve('dist/login.html')));
+  app.get('/login', (_req, res) => res.sendFile(resolve('dist/index.html')));
   app.use(express.static(resolve('dist')));
   app.use((_req, res) => res.sendFile(resolve('dist/app.html')));
 } else {

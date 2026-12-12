@@ -58,8 +58,8 @@
   line-height: 1;
 }
 .card-brand img {
-  width: 1.85em;
-  height: 1.85em;
+  width: 2em;
+  height: 2em;
   margin: -.425em 0 -.425em -.14em;
 }
 @media (max-width:800px) {
