@@ -1,6 +1,9 @@
 const $=s=>document.querySelector(s), all=s=>Array.from(document.querySelectorAll(s))
 const root=document.documentElement, journey=$('#journey'), pin=$('.pin'), scenes=all('.scene'), steps=all('.steps button')
 const reduced=matchMedia('(prefers-reduced-motion: reduce)'), short=matchMedia('(max-height:670px)')
+const storyBalances = [[85, 0, 15], [85, 0, 15], [65, 20, 15], [65, 0, 35]]
+const balanceBars = all('.live .meter i'), balanceLabels = all('.live .legend b')
+const storyRail = $('.rail i')
 let still=false, frame=0, current=-1
 const clamp=x=>Math.min(1,Math.max(0,x))
 root.classList.add('enhanced')
@@ -15,6 +18,7 @@ const navLinks=all('#navigation a').map(link=>({link,section:$(link.hash)}))
 let activeNav
 function markSection(top){
   const visible=navLinks.find(({section})=>{
+    if (document.body.dataset.chapter) return section.id === document.body.dataset.chapter
     const r=section.getBoundingClientRect()
     return r.top<=top+36&&r.bottom>top+36
   })
@@ -33,30 +37,42 @@ function draw(){
   const index=Math.min(3,Math.floor(x))
   if(index!==current){
     current=index
-    const values=[[85,0,15],[85,0,15],[65,20,15],[65,0,35]][index]
-    all('.live .meter i').forEach((bar,i)=>bar.style.flexGrow=values[i])
-    all('.live b').forEach((label,i)=>label.textContent=values[i])
+    const values=storyBalances[index]
+    balanceBars.forEach((bar,i)=>bar.style.flexGrow=values[i])
+    balanceLabels.forEach((label,i)=>label.textContent=values[i])
     steps.forEach((button,i)=>i===index?button.setAttribute('aria-current','step'):button.removeAttribute('aria-current'))
   }
-  $('.rail i').style.width=(still?(index+1)*25:Math.min(100,12.5+100*p))+'%'
+  storyRail.style.width=(still?(index+1)*25:12.5+87.5*p)+'%'
   scenes.forEach((scene,i)=>{
     const d=x-i-.5, mix=Number(index===i)
     scene.classList.toggle('active',index===i)
     scene.style.visibility=short.matches||mix>0?'visible':'hidden'
     scene.style.opacity=short.matches?1:mix
     scene.setAttribute('aria-hidden',String(!short.matches&&i!==index))
-    scene.style.setProperty('--travel',(-d*48)+'px')
-    scene.style.setProperty('--rise',(-Math.abs(d)*32)+'px')
-    scene.style.setProperty('--turn',(-d*17)+'deg')
-    scene.style.setProperty('--lift',(-d*24)+'px')
+    if (index === i && !still && !short.matches) {
+      scene.style.setProperty('--travel', (-d * 16) + 'px')
+      scene.style.setProperty('--turn', (-d * 7) + 'deg')
+    }
   })
   $('.assembly').style.setProperty('--drift',Math.min(50,scrollY*.09)+'px')
 }
 function requestDraw(){if(!frame)frame=requestAnimationFrame(draw)}
 addEventListener('scroll',requestDraw,{passive:true});addEventListener('resize',requestDraw);addEventListener('pageshow',requestDraw)
-steps.forEach((b,i)=>b.onclick=()=>{
+function jumpToStep(i) {
   const y=scrollY+journey.getBoundingClientRect().top-$('header').offsetHeight
-  scrollTo({top:y+(journey.offsetHeight-pin.offsetHeight)*(i+.5)/4,behavior:still?'instant':'smooth'})
+  // A direct selection should display the chosen card immediately, even across several steps.
+  scrollTo({top:y+(journey.offsetHeight-pin.offsetHeight)*(i+.5)/4,behavior:'instant'})
+  draw()
+}
+steps.forEach((button, i) => {
+  button.onclick = () => jumpToStep(i)
+  button.addEventListener('keydown', event => {
+    const next = { ArrowLeft: Math.max(0, i - 1), ArrowRight: Math.min(steps.length - 1, i + 1), Home: 0, End: steps.length - 1 }[event.key]
+    if (next === undefined) return
+    event.preventDefault()
+    steps[next].focus({ preventScroll: true })
+    jumpToStep(next)
+  })
 })
 syncMotion()
 for(const surface of [$('.heroArt'),...all('.tile')]){

@@ -3,9 +3,9 @@
 (()=>{
   'use strict'
   const section=document.querySelector('#global')
-  const canvas=section.querySelector('canvas'), panel=section.querySelector('.world-map')
+  const canvas=section.querySelector('canvas')
   const ctx=canvas.getContext?.('2d')
-  if(!ctx||!ctx.roundRect||!window.ResizeObserver||!window.koaLandRows)return // the complete HTML directory remains usable
+  if(!ctx||!ctx.roundRect||!window.ResizeObserver||!window.koaLandRows)return // Keep the accessible globe poster.
   const rad=Math.PI/180, tau=2*Math.PI
   const clamp=(x,a,b)=>Math.max(a,Math.min(b,x))
   const wrap=x=>((x+180)%360+360)%360-180
@@ -101,7 +101,7 @@
     reset.hidden=play
     toggle.hidden=instant()
     toggle.textContent=play?'Explore globe':'Play loop'
-    tips.textContent=play?'Drag the globe or select a city to explore.':'Drag or use the arrow keys to rotate.'
+    tips.textContent=play?'Drag to rotate or tap the globe to explore.':'Drag or use arrow keys to rotate. Select a marker to follow its route.'
     started=performance.now()
     schedule()
   }
@@ -110,7 +110,6 @@
   }
   toggle.addEventListener('click',()=>{
     if(playing()){choose(null);canvas.focus({preventScroll:true});return}
-    if(selected)selected.button.setAttribute('aria-pressed','false')
     selected=null;manual=false
     syncMode()
   })
@@ -124,23 +123,6 @@
   })
   reduced.addEventListener('change',syncMode)
   document.addEventListener('motionchange',syncMode)
-  // On small screens the same HTML directory opens in a popover.
-  const compact=matchMedia('(max-width:800px)')
-  const cityToggle=section.querySelector('#world-cities')
-  const directory=section.querySelector('.world-directory')
-  const closeList=section.querySelector('#world-close')
-  function closeCities(){
-    if(directory.hidePopover&&directory.matches(':popover-open'))directory.hidePopover()
-  }
-  function layoutCities(){
-    closeCities()
-    const overlay=compact.matches&&typeof directory.showPopover==='function'
-    cityToggle.hidden=closeList.hidden=!overlay
-    directory.toggleAttribute('popover',overlay)
-    section.classList.toggle('compact-list',overlay)
-  }
-  closeList.addEventListener('click',closeCities)
-  compact.addEventListener('change',layoutCities)
   function ripple(x,y,age,color,maxRadius){
     if(age<0||age>=1050)return
     const t=age/1050
@@ -337,10 +319,8 @@
     schedule()
   }
   function choose(c){
-    closeCities()
     explore()
     selected=c
-    for(const city of cities)city.button.setAttribute('aria-pressed',String(c===city))
     let to={...home}
     if(!c){
       status.textContent='Showing all routes from '+office.name+'.'
@@ -360,13 +340,6 @@
     animation={from:{...camera},to,start:performance.now()}
     schedule()
   }
-  for(const c of cities){
-    const button=document.createElement('button')
-    button.type='button';button.setAttribute('aria-pressed','false')
-    button.setAttribute('aria-label',c===office?c.name+', '+c.country+', main office':'Show '+office.name+' to '+c.name+', '+c.country)
-    button.append(...Array.from(c.li.childNodes));c.li.append(button);c.button=button
-    button.addEventListener('click',()=>choose(c))
-  }
   function rotate(lon,lat){
     explore()
     animation=null
@@ -377,6 +350,12 @@
     const step=e.shiftKey?30:10
     const delta={ArrowLeft:[step,0],ArrowRight:[-step,0],ArrowUp:[0,-step],ArrowDown:[0,step]}[e.key]
     if(e.key==='Home'){e.preventDefault();choose(null);return}
+    if(e.key==='PageDown'||e.key==='PageUp'){
+      e.preventDefault()
+      const index=Math.max(0,cities.indexOf(selected)),direction=e.key==='PageDown'?1:-1
+      choose(cities[(index+direction+cities.length)%cities.length])
+      return
+    }
     if(!delta)return
     e.preventDefault();rotate(camera.lon+delta[0],camera.lat+delta[1])
     const visible=cities.filter(c=>dot(c.point,xyz(camera.lon,camera.lat))>=0).map(c=>c.name)
@@ -409,8 +388,10 @@
   }
   for(const event of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(event,release)
   section.querySelector('#world-reset').addEventListener('click',()=>choose(null))
-  panel.hidden=false
-  layoutCities();syncMode()
+  canvas.hidden=false
+  section.querySelector('.world-poster').hidden=true
+  section.querySelector('.world-playback').hidden=false
+  syncMode()
   new ResizeObserver(resize).observe(canvas)
   window.addEventListener('resize',resize)
   resize()

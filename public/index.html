@@ -7,6 +7,11 @@
 <link rel="icon" href="/story/assets/logo.png"><link rel="stylesheet" href="/story/style.css"><link rel="stylesheet" href="/story/koa.css"><script src="/story/story.js" defer></script><script src="/story/koa.js" defer></script>
 <link rel="stylesheet" href="/story/marquee.css"><script src="/story/marquee.js" defer></script>
 <link rel="stylesheet" href="/story/world.css"><link rel="stylesheet" href="/story/shell.css"><script src="/story/world-land.js" defer></script><script src="/story/world.js" defer></script>
+<link rel="stylesheet" href="/story/journey.css">
+<link rel="stylesheet" href="/story/budget-controls.css">
+<script src="/story/budget-controls.js" defer></script>
+<link rel="stylesheet" href="/story/section-view.css">
+<script src="/story/section-view.js" defer></script>
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -20,7 +25,7 @@
 </defs></svg>
 <a class="skip" href="#journey">Skip to the story</a>
 <header class="floating"><div class="wrap bar">
-<a href="#top" class="brand"><img src="/story/assets/logo.png" alt="">KoaSpend</a>
+<a href="#top" class="brand" aria-label="KoaSpend home — full story"><img src="/story/assets/logo.png" alt="">KoaSpend</a>
 <nav id="navigation" aria-label="Main"><a href="#journey">How it works</a><a href="#budget">Project budget</a><a href="#controls">Spending controls</a><a href="#global">Global reach</a></nav>
 <div class="actions"><a class="btn navy" href="/login">Sign in</a><button class="circle menu" aria-controls="navigation" aria-expanded="false" aria-label="Menu"><svg><use href="#menu"/></svg></button></div>
 </div></header>
@@ -65,61 +70,162 @@
   </div>
 </div>
 <!-- END MARQUEE -->
-<section id="journey" aria-label="Follow a design assets request">
-<div class="pin"><div class="wrap stage">
-<div class="storyIntro"><span class="eyebrow">How it works</span><h2>One request.<br> <em>Four steps.</em></h2>
-<div class="steps" aria-label="Choose a step"><button data-step="0">Draft</button><button data-step="1">Check</button><button data-step="2">Reserve</button><button data-step="3">Pay</button></div>
-<div class="rail"><i></i></div>
-<div class="live"><span>Project balance · test XLM</span><div class="meter" aria-hidden="true"><i></i><i></i><i></i></div><div class="legend"><span>Available <b>85</b></span><span>Reserved <b>0</b></span><span>Paid <b>15</b></span></div></div></div>
-<div class="scenes">
-<article class="scene active" style="--tone:#c6deff"><div class="paper"><img src="/story/assets/draft.webp" alt=""><span class="tag">Member draft</span><h3>Design assets</h3><p>Landing page · Website refresh</p><div class="line"><b>20 test XLM</b><span>Draft</span></div></div><p>Tell Koa what you need. Review the draft before you submit.</p></article>
-<article class="scene" style="--tone:#c1cbff"><div class="paper"><img src="/story/assets/shield.webp" alt=""><span class="tag">Owner rules</span><h3>Within the limit</h3><p>Assignment, category, evidence and budget pass.</p><div class="line"><b>20 of 25 test XLM</b><span>Eligible</span></div></div><p>The owner sets the rules. Exceptions go to review.</p></article>
-<article class="scene" style="--tone:#e3caff"><div class="paper"><img src="/story/assets/clock.webp" alt=""><span class="tag">Awaiting claim</span><h3>20 set aside</h3><p>The merchant still needs to claim the funds.</p><div class="line"><b>20 reserved</b><span>15 paid</span></div></div><p>Approval reserves funds. The paid total stays at 15.</p></article>
-<article class="scene" style="--tone:#abf1da"><div class="paper"><img src="/story/assets/receipt.webp" alt=""><span class="tag">Example receipt</span><h3>20 test XLM paid</h3><p>Design assets · Matching merchant claim confirmed</p><div class="line"><b>0 reserved</b><span>35 paid</span></div></div><p>Once the claim matches, KoaSpend records the receipt. You still have 65 available.</p></article>
-</div></div></div>
+<section id="journey" aria-labelledby="journey-title">
+  <div class="pin"><div class="wrap stage">
+    <div class="storyIntro">
+      <span class="eyebrow">How it works</span>
+      <h2 id="journey-title">One request.<br> <em>Four steps.</em></h2>
+      <p class="journey-summary">Follow a request for design assets from a teammate’s first draft to the merchant’s receipt.</p>
+      <div class="journey-picker">
+        <p class="journey-help" id="journey-help">Scroll or choose a step</p>
+        <div class="steps" role="group" aria-label="Choose a step" aria-describedby="journey-help">
+          <button type="button" aria-controls="journey-draft" aria-current="step"><img src="/story/assets/draft.webp" alt="">Draft</button>
+          <button type="button" aria-controls="journey-check"><img src="/story/assets/shield.webp" alt="">Check</button>
+          <button type="button" aria-controls="journey-reserve"><img src="/story/assets/clock.webp" alt="">Reserve</button>
+          <button type="button" aria-controls="journey-pay"><img src="/story/assets/receipt.webp" alt="">Pay</button>
+        </div>
+        <div class="rail" aria-hidden="true"><i></i></div>
+      </div>
+      <div class="live">
+        <div class="journey-balance-title"><strong>Website refresh</strong><span>100 test XLM total</span></div>
+        <div class="meter" aria-hidden="true"><i></i><i></i><i></i></div>
+        <div class="legend"><span>Available <b>85</b></span><span>Reserved <b>0</b></span><span>Paid <b>15</b></span></div>
+      </div>
+    </div>
+    <div class="scenes">
+      <article class="scene active" id="journey-draft" style="--tone:#c6deff" aria-labelledby="draft-title">
+        <div class="journey-ticket">
+          <div class="journey-art"><span>Member draft</span><small>01 / 04</small><img src="/story/assets/draft.webp" alt=""></div>
+          <div class="journey-detail"><h3 id="draft-title">Design assets</h3>
+            <p>A teammate asks Koa for artwork for the landing page. They check the project, task and amount before submitting.</p>
+            <dl><div><dt>Task</dt><dd>Landing page</dd></div><div><dt>Requested</dt><dd>20 test XLM</dd></div></dl>
+          </div>
+        </div>
+      </article>
+      <article class="scene" id="journey-check" style="--tone:#c5ceff" aria-labelledby="check-title">
+        <div class="journey-ticket">
+          <div class="journey-art"><span>Owner rules</span><small>02 / 04</small><img src="/story/assets/shield.webp" alt=""></div>
+          <div class="journey-detail"><h3 id="check-title">Within the limit</h3>
+            <p>The assignment, category, evidence and budget checks pass. With automation on, this request qualifies for approval.</p>
+            <dl><div><dt>Request</dt><dd>20 test XLM</dd></div><div><dt>Automatic limit</dt><dd>25 test XLM</dd></div></dl>
+          </div>
+        </div>
+      </article>
+      <article class="scene" id="journey-reserve" style="--tone:#e1caff" aria-labelledby="reserve-title">
+        <div class="journey-ticket">
+          <div class="journey-art"><span>Awaiting claim</span><small>03 / 04</small><img src="/story/assets/clock.webp" alt=""></div>
+          <div class="journey-detail"><h3 id="reserve-title">20 set aside</h3>
+            <p>Approval sets aside 20 test XLM for the merchant. The remaining 65 is available to the team while the claim is pending.</p>
+            <dl><div><dt>Available</dt><dd>85 → 65</dd></div><div><dt>Reserved</dt><dd>0 → 20</dd></div></dl>
+          </div>
+        </div>
+      </article>
+      <article class="scene" id="journey-pay" style="--tone:#adf1db" aria-labelledby="pay-title">
+        <div class="journey-ticket">
+          <div class="journey-art"><span>Example receipt</span><small>04 / 04</small><img src="/story/assets/receipt.webp" alt=""></div>
+          <div class="journey-detail"><h3 id="pay-title">20 test XLM paid</h3>
+            <p>The merchant claims the funds. KoaSpend verifies the escrow, recipient and amount before adding the receipt to the ledger.</p>
+            <dl><div><dt>Reserved</dt><dd>20 → 0</dd></div><div><dt>Paid</dt><dd>15 → 35</dd></div></dl>
+          </div>
+        </div>
+      </article>
+    </div>
+  </div></div>
 </section>
-<section id="budget" class="wrap block">
-<span class="eyebrow">Website refresh · Before the claim</span><h2>Where the budget goes.</h2>
-<div class="tiles">
-<button class="tile sky" aria-expanded="false"><span class="tileArt"><img src="/story/assets/wallet.webp" alt=""><img class="drop" src="/story/assets/coin.webp" alt=""></span><span class="label">Project budget</span><strong>100 <small>test XLM</small></strong><span class="detail">65 available for new requests after reserves and payments.</span><svg><use href="#plus"/></svg></button>
-<button class="tile lilac" aria-expanded="false"><span class="tileArt"><img src="/story/assets/clock.webp" alt=""></span><span class="label">Reserved</span><strong>20 <small>test XLM</small></strong><span class="detail">Design assets · Set aside until the merchant claims the funds.</span><svg><use href="#plus"/></svg></button>
-<button class="tile mint" aria-expanded="false"><span class="tileArt"><img src="/story/assets/receipt.webp" alt=""></span><span class="label">Paid</span><strong>15 <small>test XLM</small></strong><span class="detail">Research resource · A matching claim was confirmed.</span><svg><use href="#plus"/></svg></button>
-</div>
+<section id="budget" class="budget-section" aria-labelledby="budget-title">
+  <div class="wrap budget-inner">
+    <div class="budget-heading">
+      <span class="eyebrow">Website refresh · Before the claim</span>
+      <h2 id="budget-title">Where the budget goes.</h2>
+      <p>The owner approved Design assets for the landing page. Here’s how the project’s 100 test XLM adds up while the merchant claim is pending.</p>
+    </div>
+    <div class="budget-spread">
+      <figure class="budget-figure">
+        <div class="budget-ring" aria-hidden="true">
+          <div class="budget-ring-center"><img src="/story/assets/wallet.webp" width="84" height="84" loading="lazy" alt=""><strong>100</strong><span>test XLM</span></div>
+        </div>
+        <figcaption><strong>Project budget</strong><span>100 test XLM in total</span></figcaption>
+      </figure>
+      <div class="budget-entries">
+        <details class="budget-entry available-entry">
+          <summary><span class="balance-key"></span><span><strong>Available</strong><small>Ready for new requests</small></span><b>65 <small>test XLM</small></b><span class="entry-plus" aria-hidden="true"></span></summary>
+          <p>The project had 85 available before approval. Reserving 20 for Design assets leaves 65 for the team’s next request.</p>
+        </details>
+        <details class="budget-entry reserved-entry">
+          <summary><span class="balance-key"></span><span><strong>Reserved</strong><small>Design assets · Landing page</small></span><b>20 <small>test XLM</small></b><span class="entry-plus" aria-hidden="true"></span></summary>
+          <p>Approval sets this amount aside for the demo merchant. It stays reserved until KoaSpend verifies a matching claim.</p>
+        </details>
+        <details class="budget-entry paid-entry">
+          <summary><span class="balance-key"></span><span><strong>Paid</strong><small>Research resource · Confirmed</small></span><b>15 <small>test XLM</small></b><span class="entry-plus" aria-hidden="true"></span></summary>
+          <p>The team already spent 15 on a research resource. Its confirmed merchant claim is recorded in the project ledger.</p>
+        </details>
+        <aside class="claim-note"><img src="/story/assets/receipt.webp" width="54" height="54" loading="lazy" alt=""><p><strong>When the merchant claims the 20</strong>Reserved drops to 0, paid rises to 35, and 65 stays available.</p></aside>
+      </div>
+    </div>
+  </div>
 </section>
-<section id="controls"><div class="wrap controls">
-<div><span class="eyebrow">Spending controls</span><h2>You set the rules.</h2><p>Try a 20 test XLM request. Move the limit to see who reviews it.</p><button class="btn navy ask">Try a request</button></div>
-<div class="console"><img src="/story/assets/shield.webp" alt=""><div class="row"><label for="limit">Automatic limit</label><output for="limit">25 test XLM</output></div><input id="limit" type="range" min="5" max="50" step="5" value="25"><label class="row">Allow automation<input type="checkbox" role="switch" id="auto" checked></label><div class="outcome" role="status">Eligible for automation</div><small>Every request must pass the project rules, even with owner approval.</small></div>
-</div></section>
+<section id="controls" aria-labelledby="controls-title">
+  <div class="wrap controls policy-layout">
+    <div class="policy-story">
+      <span class="eyebrow">Spending controls</span>
+      <h2 id="controls-title">You set the rules.</h2>
+      <p>Set the automatic limit, then see how Koa handles the team’s 20 test XLM request for Design assets.</p>
+      <h3>What Koa checks</h3>
+      <ul class="policy-checks">
+        <li><strong>Assignment</strong><span>Does the request support the member’s landing page task?</span></li>
+        <li><strong>Category &amp; evidence</strong><span>Is the purchase allowed, with the details the owner requires?</span></li>
+        <li><strong>Available budget</strong><span>Can the project cover 20 test XLM without using reserved funds?</span></li>
+      </ul>
+      <button type="button" class="btn navy ask"><svg aria-hidden="true"><use href="#chat"/></svg>Try a request</button>
+    </div>
+    <div class="console policy-console">
+      <div class="policy-heading">
+        <img src="/story/assets/shield.webp" width="76" height="76" alt="" loading="lazy">
+        <div><span>Website refresh</span><h3>Owner rules</h3></div>
+      </div>
+      <div class="policy-inputs">
+        <div class="row"><label for="limit">Automatic limit</label><output for="limit">25 test XLM</output></div>
+        <input id="limit" type="range" min="5" max="50" step="5" value="25">
+        <div class="limit-endpoints" aria-hidden="true"><span>5 test XLM</span><span>50 test XLM</span></div>
+        <label class="row automation-row" for="auto">Allow automation<input type="checkbox" role="switch" id="auto" checked></label>
+      </div>
+      <div class="policy-decision">
+        <div class="policy-sample"><span>Design assets</span><strong>20 test XLM</strong></div>
+        <div class="outcome" role="status">Eligible for automation</div>
+        <p id="policy-reason">The request is within the 25 test XLM limit. If project checks pass, Koa can reserve the funds.</p>
+      </div>
+      <small>Every request must pass the project rules, even with owner approval.</small>
+    </div>
+  </div>
+</section>
 <section id="global" aria-labelledby="world-title">
   <div class="world-layout">
     <div class="world-intro">
       <span class="world-kicker">Global teams</span>
-      <h2 id="world-title">One team,<br><em>across the globe.</em></h2>
+      <h2 id="world-title">One team, <em>across the globe.</em></h2>
       <p>See how teams around the world could share one project budget.</p>
     </div>
-    <div class="world-map" hidden>
+    <div class="world-map">
       <div class="world-visual">
-        <canvas id="world-canvas" tabindex="0" role="application" aria-label="Interactive team globe" aria-describedby="world-tips world-keys" aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown Home">All example routes are in the city list.</canvas>
+        <img class="world-poster" src="/story/assets/globe-poster.png" width="800" height="800" loading="lazy" decoding="async" alt="Example routes radiate from a shared team office in Manila.">
+        <canvas id="world-canvas" hidden tabindex="0" role="application" aria-label="Interactive team globe" aria-describedby="world-keys" aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown Home PageUp PageDown"></canvas>
         <img id="world-loop" data-src="/story/assets/globe-loop.gif" data-fast="/story/assets/globe-loop.webp" data-route-key="271449893" width="800" height="800" loading="lazy" decoding="async" alt="" hidden>
       </div>
-      <div class="world-playback">
+      <div class="world-playback" hidden>
         <div class="world-tools">
-          <button type="button" id="world-cities" popovertarget="world-directory" hidden>Cities</button>
-          <button type="button" id="world-toggle">Explore globe</button>
+          <button type="button" id="world-toggle" aria-controls="world-canvas">Explore globe</button>
           <button type="button" id="world-reset"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10a9 9 0 1 1 1 7M3 4v6h6"/></svg>Reset</button>
         </div>
-        <span id="world-tips">Drag the globe or select a city to explore.</span>
-        <span id="world-keys" class="world-sr">Drag sideways or use the arrow keys to rotate. Home resets the view. Select a city to inspect its route.</span>
+        <span id="world-tips">Drag to rotate or tap the globe to explore.</span>
+        <span id="world-keys" class="world-sr">Use arrow keys to rotate and Shift for larger steps. Page Down and Page Up select routes. Home resets the view.</span>
       </div>
       <span class="world-sr" id="world-status" role="status"></span>
     </div>
-    <div class="world-directory" id="world-directory">
-      <button type="button" id="world-close" hidden>Close city list</button>
       <!-- EDIT ROUTES HERE. First row = office. Each following row connects to it.
            Use decimal degrees, north and east positive. Copy a destination row to add a city.
            Use data-label="top", "bottom", "left" or "right" to anchor the name.
            Edits automatically switch the animation to live drawing so the routes stay in sync. -->
-      <ul id="koa-routes" aria-label="Main office and example destinations">
+      <ul id="koa-routes" hidden>
         <li data-lat="14.5995" data-lon="120.9842" data-label="top"><span>Manila</span><small>Philippines</small><strong>Main office</strong></li>
         <li data-lat="1.3521" data-lon="103.8198" data-label="bottom"><span>Singapore</span><small>Singapore</small></li>
         <li data-lat="35.6762" data-lon="139.6503" data-label="right"><span>Tokyo</span><small>Japan</small></li>
@@ -131,8 +237,6 @@
         <li data-lat="43.6532" data-lon="-79.3832" data-label="bottom"><span>Toronto</span><small>Canada</small></li>
       </ul>
       <!-- END ROUTES -->
-      <p class="world-note">Example team locations · Stellar Testnet demo</p>
-    </div>
   </div>
 </section>
 </main>
