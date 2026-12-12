@@ -1,0 +1,63 @@
+/* The transparent header reserves the same inset for section links. */
+:root{--head:96px}
+header.floating{position:fixed;inset:0 0 auto;height:var(--head);padding:15px 0;background:none;border:0;pointer-events:none}
+.floating .bar{pointer-events:auto;position:relative;width:min(1200px,94%);height:100%;padding:0 13px 0 22px;border:1px solid #ffffffd6;border-radius:42px;background:rgba(246,250,255,.94);backdrop-filter:blur(16px);box-shadow:0 6px 26px #0a21421c,0 1px 4px #0a214211}
+.floating nav a{position:relative;padding:12px 0}
+.floating nav a[aria-current=location]{color:#244fce}
+.floating nav a[aria-current=location]:after{content:"";position:absolute;bottom:3px;left:0;right:0;height:2px;border-radius:3px;background:currentColor}
+.hero{padding-top:var(--head)}
+.site-footer{display:block;background:#0c223a;color:#f6f9ff;padding:0;font-size:1rem}
+.footer-invite{overflow:hidden;background:radial-gradient(ellipse at 75% 100%,#b3caff,transparent 61%),linear-gradient(114deg,#edf5ff,#dbe7ff);color:#0c223a}
+.invite-inner{display:flex;align-items:center;justify-content:space-between;min-height:260px;gap:25px}
+.invite-inner>div:first-child{padding:58px 0}
+.invite-inner h2{font-size:clamp(2.25rem,4.1vw,4.35rem);margin:0 0 26px}
+.farewell{align-self:end;position:relative;width:min(35%,350px);margin:0 7% -5px 0}
+.footer-koa{width:100%;height:auto;position:relative;z-index:1}
+.footer-coin{position:absolute;width:27%;right:-18%;top:42%;rotate:20deg}
+.farewell svg{position:absolute;width:11%;height:auto;aspect-ratio:1;color:#5375dc;left:-6%;top:23%}
+.farewell svg:last-child{width:7%;color:white;left:101%;top:15%}
+.footer-main{display:grid;grid-template-columns:2fr 1fr 1fr;gap:36px;padding:60px 0 48px}
+.footer-brand .brand{width:fit-content;font-size:1.65rem}
+.footer-brand .brand img{width:50px}
+.footer-brand p{color:#c5d6eb;margin-top:15px;line-height:1.5}
+.footer-links{display:flex;align-items:flex-start;flex-direction:column;gap:4px}
+.footer-links h3{font-size:1.03rem;letter-spacing:-.012em;margin:0 0 10px;line-height:1.35}
+.footer-links :is(a,button){display:block;color:#c5d6eb;font-size:.96rem;line-height:1.4;padding:5px 0}
+.site-footer :is(a,.footer-links button:enabled):hover{color:#9ec8ff;text-decoration:underline;text-underline-offset:4px}
+.footer-base{border-top:1px solid #b3d4ff38;display:flex;align-items:center;justify-content:space-between;gap:15px;padding:24px 0 29px;font-size:.88rem;color:#c5d6eb}
+.footer-base span{display:flex;gap:8px;align-items:center;order:initial;width:auto}
+.footer-base svg{width:20px;height:20px}
+@media(min-width:801px) and (max-width:960px){
+ .floating .bar{width:97%;padding-left:13px;padding-right:9px}
+ .floating .bar nav{gap:11px;font-size:.8rem}
+ .floating .bar .brand{font-size:1.16rem;gap:6px}
+ .floating .bar .actions .btn{padding-inline:11px}
+}
+@media(max-width:800px){
+ :root{--head:78px}
+ header.floating{padding:10px 0}
+ .floating .bar{padding:0 9px 0 15px;width:95%;gap:5px}
+ .floating nav{top:calc(100% + 8px);border-radius:25px;padding:15px 22px;max-height:calc(100svh - var(--head) - 16px);overflow:auto;gap:5px}
+ .floating nav a[aria-current=location]:after{right:auto;width:32px}
+ .invite-inner{min-height:180px}.invite-inner>div:first-child{padding:40px 0}
+ .farewell{flex:0 0 33%;margin-right:5%}
+ .footer-main{grid-template-columns:1fr 1fr;gap:32px 20px;padding:40px 0}
+ .footer-brand{grid-column:1/-1}
+ .footer-base{align-items:flex-start;flex-direction:column-reverse;gap:12px}
+}
+@media(max-width:560px){
+ .invite-inner{flex-direction:column;gap:16px;text-align:center}
+ .invite-inner>div:first-child{padding:44px 0 0}
+ .invite-inner .btn{margin:auto}
+ .invite-inner h2{margin-bottom:20px}
+ .farewell{align-self:center;width:min(62%,235px);margin:0 0 -4px}
+ .footer-links :is(a,button){text-align:left;min-height:36px}
+}
+@media(max-width:350px){.floating .bar{padding:0 6px 0 10px}.floating .actions{gap:3px}.floating .actions .btn{padding:0 9px}}
+/* Rest Koa's paws on the top edge of the navy footer. */
+.footer-invite{overflow:visible}
+.farewell{transform:translateY(6.4%)}
+@media(max-width:560px){.farewell{transform:translateY(6%)}}
+
+.sign-in:disabled{cursor:default;opacity:1}
+.btn.sign-in:disabled:hover{transform:none}
