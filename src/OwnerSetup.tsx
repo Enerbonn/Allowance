@@ -49,9 +49,15 @@ export function OwnerSetup({ data, open, ask }: { data: SetupData; open: (action
   ] satisfies Step[];
   const done = workspace.filter(step => step.done).length;
   const testnetDone = testnet.filter(step => step.done).length;
+  const workspaceReady = done === workspace.length;
   const nextStep = [...workspace, ...testnet].find(step => !step.done);
+  const expired = !!policy?.expiresAt && Date.parse(policy.expiresAt) <= Date.now();
 
-  return <section className="owner-setup" aria-labelledby="owner-setup-title">
+  return <section className="owner-setup" aria-label="Workspace setup">
+    <details className="setup-overview" open={!workspaceReady}>
+    <summary><strong>Workspace setup · {done}/{workspace.length}</strong>
+      <span>{statusError ? 'Testnet status unavailable' : chain ? `Testnet setup · ${testnetDone}/${testnet.length}` : 'Checking Testnet…'}</span>
+    </summary>
     <div className="owner-setup-heading">
       <div><h2 id="owner-setup-title">Set up your workspace</h2><p>Complete the workspace steps before inviting your team to spend. Set up Testnet separately when you want to send test payments.</p></div>
       <div className="setup-step-actions">
@@ -63,7 +69,12 @@ export function OwnerSetup({ data, open, ask }: { data: SetupData; open: (action
     <Checklist title="Workspace" steps={workspace} count={done} open={open} ask={data.ai.provider ? ask : undefined}/>
     <Checklist title="Testnet payments" steps={testnet} count={testnetDone} open={open} ask={data.ai.provider ? ask : undefined}/>
     {statusError && <p className="owner-setup-note" role="status">Testnet progress couldn’t load. Open Connections to check again.</p>}
-    {testnetDone === testnet.length && <p className="owner-setup-note">Setup is recorded. To verify a payment, confirm sponsorship in Velo and link an approved supplier to the demo recipient in Connections.</p>}
+    </details>
+    {workspaceReady && chain && nextStep && <div className="setup-reminder">
+      <span>{expired && nextStep.action === 'agent' ? 'Noir spending permission expired. Renew it before sending another payment.' : `Next Testnet step: ${nextStep.title}`}</span>
+      <button className="text-btn" onClick={() => open(nextStep.action)}>{nextStep.button}<ArrowRight size={14}/></button>
+    </div>}
+    {workspaceReady && statusError && <button className="text-btn" onClick={() => open('wallet')}>Check Connections <ArrowRight size={14}/></button>}
   </section>;
 }
 
