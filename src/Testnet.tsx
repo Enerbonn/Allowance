@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { Wallet, RefreshCw, ShieldCheck, ExternalLink, LoaderCircle } from 'lucide-react';
 import { getNetworkDetails } from '@stellar/freighter-api';
+import { nextPaymentStep } from './payment-setup';
+import { EscrowAddress, VeloHandoff } from './VeloHandoff';
 import { restoreWalletSession, TESTNET } from './wallet-session';
 
 let walletKit: Promise<typeof import('@creit.tech/stellar-wallets-kit/sdk').StellarWalletsKit> | undefined;
@@ -130,7 +132,9 @@ export function TestnetPanel({ data, focus, addSupplier }: { data: { suppliers: 
   }, [paymentVersion]);
 
   useEffect(() => {
-    if (focus && state) document.getElementById('testnet-step-' + focus)?.scrollIntoView({block:'start'});
+    if (!focus || !state) return;
+    const target = focus === 'wallet' ? document.getElementById('setup-connect') : null;
+    (target || document.getElementById('testnet-step-' + focus))?.scrollIntoView({block: 'start'});
   }, [focus, Boolean(state)]);
 
   async function run(label: string, operation: () => Promise<{hash?: string} | void>, step: PaymentStep = 'wallet', success = 'Done.') {
@@ -200,11 +204,26 @@ export function TestnetPanel({ data, focus, addSupplier }: { data: { suppliers: 
   const balance = checks?.escrow === undefined || checks.error ? null : Number(checks.escrow) / 1e7;
   const supplierLinked = state.boundSuppliers.includes(supplierId);
   const veloProjectUrl = state.projectId ? `https://www.velo-build.dev/projects/${encodeURIComponent(state.projectId)}` : '';
+  const nextStep = nextPaymentStep(state, connected);
+  const showHandoff = !!veloProjectUrl && !state.gasKeyStored;
   const walletHint = state.owner ? 'Reconnect the saved wallet in step 1 to make changes.' : 'Connect your owner wallet in step 1 to get started.';
+  function continueSetup() {
+    if (!nextStep || busy) return;
+    if (nextStep.target === 'setup-connect') {
+      void run('wallet connection', connect);
+      return;
+    }
+    const target = document.getElementById(nextStep.target);
+    const details = target?.closest('details');
+    if (details) details.open = true;
+    target?.focus({preventScroll: true});
+    target?.scrollIntoView({block: 'center'});
+  }
   function feedback(step: PaymentStep) {
     if (actionStep !== step) return null;
     return <div className="payment-feedback">
       <div role="status">{!busy && message && <p className="notice">{message}</p>}</div>
+      {!busy && message && nextStep && <button type="button" className="text-btn" onClick={continueSetup}>{nextStep.title} →</button>}
       {error && <p role="alert" className="form-error">{error}</p>}
     </div>;
   }
@@ -213,13 +232,21 @@ export function TestnetPanel({ data, focus, addSupplier }: { data: { suppliers: 
       <div><h2>Set up test payments</h2><p>Use Stellar Testnet to try team spending with test XLM.</p></div>
       <span className="badge neutral">Testnet</span>
     </div>
-    <div className="notice"><ShieldCheck size={18}/><p>Start with your wallet, then set spending limits, add test funds, and set up payment fees. Approve changes in your wallet when prompted.</p></div>
+    <div className="setup-next-action">
+      <div><p>{nextStep ? 'Next setup step' : 'Setup saved'}</p>
+        <h3>{nextStep?.title || 'Test payment settings are in place'}</h3>
+        <p>{nextStep?.detail || 'Noir has a recorded spending permission and escrow balance. Velo checks sponsorship when a payment is sent.'}</p>
+      </div>
+      {nextStep && <button id={nextStep.target === 'setup-connect' ? 'setup-connect' : undefined} type="button" className="primary-btn" disabled={!!busy} onClick={continueSetup}>
+        {nextStep.target === 'setup-connect' ? 'Connect wallet' : 'Continue setup'}
+      </button>}
+    </div>
     {state.deploymentChanged && <div className="notice" role="status"><ShieldCheck size={18}/><p><strong>Noir payment setup has changed.</strong> Your wallet and past receipts are saved. Refresh the setup, register your wallet, authorize Koa and add test funds on the updated contracts. Previous escrow funds stay on the earlier contracts and are not moved automatically. In Velo Gas Station, allow the new escrow address shown in step 4. Finish pending earlier payments before starting another.</p></div>}
     <ol className="testnet-steps">
       <li id="testnet-step-wallet">
         <h3>Choose your owner wallet</h3>
         <p>Unlock your wallet extension, switch its network to <strong>Stellar Testnet</strong>, then connect the account that will own the team’s funds. Use this same account in Velo.</p>
-        <button className="secondary-btn" disabled={!!busy} onClick={() => void run('wallet connection', connect)}><Wallet size={15}/>{state.owner ? 'Connect or add wallet' : 'Connect owner wallet'}</button>
+        {nextStep?.target !== 'setup-connect' && <button id="setup-connect" className="secondary-btn" disabled={!!busy} onClick={() => void run('wallet connection', connect)}><Wallet size={15}/>{state.owner ? 'Connect or add wallet' : 'Connect owner wallet'}</button>}
         {state.wallets.length > 0 && <label>Saved wallet<select value={state.owner} disabled={!!busy} onChange={e => {const address=e.target.value;if(!address)return;void run('wallet switch',async()=>{
           const next:TestnetStatus=await api('/testnet/wallet',{address});setWallet('');setProjectInput(next.projectId);setGasKey('');setDeposit('');setWithdrawal('');loadAgentTerms(next);
           setWallet(await restoreSavedWallet(next.owner));
@@ -229,7 +256,7 @@ export function TestnetPanel({ data, focus, addSupplier }: { data: { suppliers: 
           setMessage('Wallet disconnected. Saved settings and past payments are still available.');
         })}>Disconnect active wallet</button>}
         {state.owner && <small>{connected ? 'Connected' : 'Saved wallet'} · {state.owner}</small>}
-        {state.owner && !connected && <p>To enable wallet actions, unlock the saved account on Stellar Testnet, then choose <strong>Connect or add wallet</strong>. Your saved setup is still here.</p>}
+        {state.owner && !connected && <p>To enable wallet actions, unlock the saved account on Stellar Testnet, then choose <strong>{nextStep?.target === 'setup-connect' ? 'Connect wallet' : 'Connect or add wallet'}</strong>. Your saved setup is still here.</p>}
         {connected && <a className="text-btn" href={'https://friendbot.stellar.org/?addr=' + encodeURIComponent(wallet)} target="_blank" rel="noreferrer">Fund a new wallet with Friendbot <ExternalLink size={14}/></a>}
         {feedback('wallet')}
       </li>
@@ -250,8 +277,8 @@ export function TestnetPanel({ data, focus, addSupplier }: { data: { suppliers: 
         </p>
         {!connected && <p>{walletHint}</p>}
         <div className="testnet-actions">
-          <button className="secondary-btn" disabled={!!busy || !connected} onClick={() => void run('preparing test payment accounts', () => api('/testnet/initialize', {}), 'agent', 'Test payment accounts are ready.')}>{state.initialized ? 'Check and fund test accounts' : 'Create test payment accounts'}</button>
-          <button className="secondary-btn" disabled={!!busy} onClick={() => void run('checking Noir on Stellar Testnet', () => api('/testnet/inspect', {}), 'agent', 'Setup status refreshed.') }><RefreshCw size={15}/>Refresh setup status</button>
+          <button id="setup-accounts" className="secondary-btn" disabled={!!busy || !connected} onClick={() => void run('preparing test payment accounts', () => api('/testnet/initialize', {}), 'agent', 'Test payment accounts are ready.')}>{state.initialized ? 'Check and fund test accounts' : 'Create test payment accounts'}</button>
+          <button id="setup-inspect" className="secondary-btn" disabled={!!busy} onClick={() => void run('checking Noir on Stellar Testnet', () => api('/testnet/inspect', {}), 'agent', 'Setup status refreshed.') }><RefreshCw size={15}/>Refresh setup status</button>
         </div>
         {(state.agent || checks) && <details className="payment-details">
           <summary>Technical details</summary>
@@ -260,10 +287,10 @@ export function TestnetPanel({ data, focus, addSupplier }: { data: { suppliers: 
           <small>{checks.error || `Registered wallet: ${checks.deviceOwner || 'Pending registration'}`}</small></>}
         </details>}
         <div className="testnet-actions">
-          <button className="secondary-btn" disabled={!!busy || !connected || !state.initialized || deviceRegistered} onClick={() => void run('preparing wallet registration', () => sign('registerDevice'), 'agent', 'Wallet registration confirmed.')}>{deviceRegistered ? 'Wallet registered with Noir' : 'Register wallet with Noir'}</button>
+          <button id="setup-register" className="secondary-btn" disabled={!!busy || !connected || !state.initialized || deviceRegistered} onClick={() => void run('preparing wallet registration', () => sign('registerDevice'), 'agent', 'Wallet registration confirmed.')}>{deviceRegistered ? 'Wallet registered with Noir' : 'Register wallet with Noir'}</button>
         </div>
         <form className="agent-terms" onSubmit={e => { e.preventDefault(); if (canApproveSpending) void run('preparing spending permission', () => sign('registerAgent'), 'agent', 'Spending permission confirmed.'); }}>
-          <label>Payment agent name<input required minLength={2} maxLength={80} value={agentLabel} onChange={e => setAgentLabel(e.target.value)}/></label>
+          <label>Payment agent name<input id="setup-terms" required minLength={2} maxLength={80} value={agentLabel} onChange={e => setAgentLabel(e.target.value)}/></label>
           <label className="agent-option"><input type="checkbox" checked={capEnabled} onChange={e => setCapEnabled(e.target.checked)}/>Limit each payment</label>
           {capEnabled && <label>Maximum per payment (test XLM)<input required inputMode="decimal" pattern="[0-9]+(\.[0-9]{1,7})?" value={cap} onChange={e => setCap(e.target.value)}/></label>}
           <p>Team and project spending limits also apply.</p>
@@ -290,9 +317,9 @@ export function TestnetPanel({ data, focus, addSupplier }: { data: { suppliers: 
           {' · '}{balance === null ? (deviceRegistered ? 'Refresh the balance to check your funds.' : 'Complete wallet registration in step 2.') : `Last checked balance: ${balance} test XLM`}
         </p>
         {!connected && <p>{walletHint}</p>}
-        <button className="text-btn" disabled={!!busy || !state.owner} onClick={() => void run('checking funds on Stellar Testnet', () => api('/testnet/inspect', {}), 'escrow', 'Balance check finished.') }><RefreshCw size={14}/>Refresh balance</button>
+        <button id="setup-balance" className="text-btn" disabled={!!busy || !state.owner} onClick={() => void run('checking funds on Stellar Testnet', () => api('/testnet/inspect', {}), 'escrow', 'Balance check finished.') }><RefreshCw size={14}/>Refresh balance</button>
         <div className="testnet-actions">
-          <label>Amount to add (test XLM)<input inputMode="decimal" value={deposit} onChange={e => setDeposit(e.target.value)}/></label>
+          <label>Amount to add (test XLM)<input id="setup-deposit" inputMode="decimal" value={deposit} onChange={e => setDeposit(e.target.value)}/></label>
           <button className="secondary-btn" disabled={!!busy || !connected || !deposit.trim() || !deviceRegistered} onClick={() => void run('preparing your deposit', async () => {const result=await sign('fundEscrow');setDeposit('');return result;}, 'escrow', 'Funds added.')}>Review and add funds</button>
         </div><div className="testnet-actions">
           <label>Amount to return (test XLM)<input inputMode="decimal" value={withdrawal} onChange={e => setWithdrawal(e.target.value)}/></label>
@@ -307,13 +334,14 @@ export function TestnetPanel({ data, focus, addSupplier }: { data: { suppliers: 
           {' · '}{state.gasKeyStored ? 'Velo checks the fee setup when a payment is sent.' : state.projectId ? 'Add the Gas Station key from your Velo project.' : 'Open Velo and paste the URL of your registered Testnet project.'}
         </p>
         {!connected && <p>{walletHint}</p>}
-        <details className="payment-details setup-help" open={!state.gasKeyStored}><summary>How to connect Velo Gas Station</summary>
+        {showHandoff && <VeloHandoff address={state.contracts?.paymentEscrow} projectUrl={veloProjectUrl}/>}
+        <details className="payment-details setup-help" open={!state.projectId}><summary>How to connect Velo Gas Station</summary>
           <ol className="payment-guide">
-            <li><strong>Register your project in Velo.</strong> Open the <a href="https://www.velo-build.dev/dashboard" target="_blank" rel="noreferrer">Velo dashboard</a> with the owner wallet from step 1. Check for <b>Stellar Testnet</b>. In the project switcher choose <b>Create project</b>, save the draft, then select <b>Register Project On-Chain</b> and approve in your wallet. An existing <b>Registered</b> project is ready for the next step.</li>
+            <li id="setup-velo-project" tabIndex={-1}><strong>Register your project in Velo.</strong> Open the <a href="https://www.velo-build.dev/dashboard" target="_blank" rel="noreferrer">Velo dashboard</a> with the owner wallet from step 1. Check for <b>Stellar Testnet</b>. In the project switcher choose <b>Create project</b>, save the draft, then select <b>Register Project On-Chain</b> and approve in your wallet. An existing <b>Registered</b> project is ready for the next step.</li>
             <li><strong>Save the project in KoaSpend.</strong> In Velo, open <b>Verify → Contracts</b>. Copy that page’s URL, paste it in <a href="#velo-project-input">Velo project URL or ID</a>, and select <b>Save project</b>.</li>
             <li><strong>Link the Noir escrow.</strong> In {veloProjectUrl ? <a href={veloProjectUrl + '/contracts'} target="_blank" rel="noreferrer">Verify → Contracts</a> : <b>Verify → Contracts</b>}, paste your KoaSpend escrow contract ID, select <b>Add contract</b> and approve in your wallet. Wait for the contract to show <b>Active</b>.
-              {state.contracts?.paymentEscrow && <code className="payment-contract-address">{state.contracts.paymentEscrow}</code>}
-              {!state.contracts?.paymentEscrow && <span> The escrow contract ID is unavailable. Reload Connections before continuing.</span>}
+              {showHandoff ? <a href="#setup-velo-handoff">Go to the escrow address and Velo links</a> :
+                <EscrowAddress key={state.contracts?.paymentEscrow} address={state.contracts?.paymentEscrow} contractsUrl={veloProjectUrl ? veloProjectUrl + '/contracts' : undefined}/>}
             </li>
             <li><strong>Fund the fee wallet in Velo.</strong> Open {veloProjectUrl ? <a href={veloProjectUrl + '/gas'} target="_blank" rel="noreferrer">Pay → Gas Station</a> : <b>Pay → Gas Station</b>}. Under <b>Overview → Relayer funding and controls</b>, fund the displayed relayer with test XLM. Select <b>Refresh balance</b> and check for a verified positive balance. This wallet pays network fees. The escrow in step 3 pays for purchases.</li>
             <li><strong>Activate sponsorship from Overview.</strong> Under <b>Review sponsorship settings</b>, check the limits and linked escrow. Select <b>Enable sponsorship with these settings</b>. Once the policy summary shows <b>Enabled</b>, use <b>Settings → Save policy</b> to change the daily fee cap or hourly quota.</li>

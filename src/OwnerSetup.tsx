@@ -1,3 +1,4 @@
+import { hasCurrentPermission, hasVerifiedContracts } from './payment-setup';
 import { KoaAvatar } from './KoaAvatar';
 import { useEffect, useState } from 'react';
 import { ArrowRight, Check, Circle } from 'lucide-react';
@@ -27,15 +28,6 @@ export function OwnerSetup({ data, open, ask }: { data: SetupData; open: (action
   const projects = data.projects.filter(project => project.active && project.budget > 0);
   const assigned = data.tasks.some(task => task.active && members.some(member => member.id === task.assigneeId) && projects.some(project => project.id === task.projectId));
   const policy = chain?.checks?.policy;
-  const settings = chain?.agentSettings;
-  const expiryMatches = !settings || (settings.expiresAt === null
-    ? policy?.expiresAt === null
-    : !!policy?.expiresAt && Math.abs(Date.parse(settings.expiresAt) - Date.parse(policy.expiresAt)) < 1000);
-  const agentReady = !!chain?.agent && chain.checks?.deviceOwner === chain.owner && policy?.agent === chain.agent && policy.asset === chain.asset
-    && (!policy.expiresAt || Date.parse(policy.expiresAt) > Date.now())
-    && (!settings || (settings.maxAmount === null ? 0 : Math.round(Number(settings.maxAmount) * 1e7)) === Number(policy.maxAmount))
-    && expiryMatches;
-  const contractsPresent = chain?.checks?.contracts.length === 3 && chain.checks.contracts.every(contract => contract.exists);
   const workspace = [
     { title: 'Spending rules', detail: 'Keep or edit the suggested limits, purchase categories, and team agreement, then save them.', done: data.policy.version > 1 && !data.policy.paused, action: 'policy', button: 'Review rules', prompt: 'Help me set up the spending rules. Ask about purchase categories, request and project limits, quote requirements, and exceptions, then draft a policy proposal.' },
     { title: 'Team and access', detail: 'Add a member, describe their work, and issue their access code.', done: teamReady, action: members.length ? 'team' : 'people', button: members.length ? 'Review team' : 'Add a member', prompt: 'Help me set up my team. Ask for the name, position, responsibilities, goal, allowed expenses and budget for a member. Draft a member proposal or update an existing profile. I will enter their email when I review it.' },
@@ -43,7 +35,7 @@ export function OwnerSetup({ data, open, ask }: { data: SetupData; open: (action
   ] satisfies Step[];
   const testnet = [
     { title: 'Owner wallet', detail: 'Choose and connect the Stellar Testnet account you control.', done: !!chain?.owner, action: 'wallet', button: 'Open wallet setup', prompt: 'Guide me through connecting my Stellar Testnet owner wallet. Explain what I need to do in Connections.' },
-    { title: 'Noir agent authorization', detail: 'Verify the contracts, register your agent, and sign its cap and expiry.', done: !!contractsPresent && agentReady, action: 'agent', button: 'Set agent terms', prompt: 'Help me set up the Noir agent. Ask what to call the managed agent, what per-transaction cap to use, and whether the authorization should expire. Draft the settings once I choose.' },
+    { title: 'Noir agent authorization', detail: 'Verify the contracts, register your agent, and sign its cap and expiry.', done: hasVerifiedContracts(chain) && hasCurrentPermission(chain), action: 'agent', button: 'Set agent terms', prompt: 'Help me set up the Noir agent. Ask what to call the managed agent, what per-transaction cap to use, and whether the authorization should expire. Draft the settings once I choose.' },
     { title: 'Escrow funding', detail: 'Choose a deposit and confirm that test XLM reached escrow.', done: chain?.checks?.deviceOwner === chain?.owner && Number(chain?.checks?.escrow || 0) > 0, action: 'escrow', button: 'Open escrow', prompt: 'Walk me through funding the Noir escrow for my first test purchase. Use my current setup to explain the next step.' },
     { title: 'Velo payment fees', detail: 'Link your Velo project and save its Testnet Gas key.', done: !!chain?.projectId && chain.gasKeyStored, action: 'velo', button: 'Open Velo setup', prompt: 'Guide me through linking my Velo project and configuring Gas Station. Tell me where to enter the Gas key privately.' },
   ] satisfies Step[];
