@@ -5,7 +5,31 @@
   const section=document.querySelector('#global')
   const canvas=section.querySelector('canvas'), panel=section.querySelector('.world-map')
   const ctx=canvas.getContext?.('2d')
-  if(!ctx||!ctx.roundRect||!window.ResizeObserver||!window.koaLandRows)return // the complete HTML directory remains usable
+  if(!ctx||!ctx.roundRect||!window.ResizeObserver||!window.koaLandRows){
+    // The exported loop still works on browsers without the interactive renderer.
+    const image=section.querySelector('#world-loop')
+    section.querySelector('.world-playback').hidden=true
+    canvas.hidden=true
+    panel.hidden=false
+    if(ctx && matchMedia('(prefers-reduced-motion: reduce)').matches){
+      image.onload=()=>{
+        canvas.width=image.naturalWidth
+        canvas.height=image.naturalHeight
+        ctx.drawImage(image,0,0)
+        canvas.removeAttribute('tabindex')
+        canvas.setAttribute('role','img')
+        canvas.setAttribute('aria-label','Team routes from Manila')
+        canvas.hidden=false
+        canvas.style.cursor='auto'
+      }
+      image.loading='eager'
+    }else{
+      image.hidden=false
+      image.alt='Team routes from Manila'
+    }
+    image.src=image.dataset.src
+    return
+  }
   const rad=Math.PI/180, tau=2*Math.PI
   const clamp=(x,a,b)=>Math.max(a,Math.min(b,x))
   const wrap=x=>((x+180)%360+360)%360-180
@@ -98,10 +122,11 @@
     if(!manual){camera={...home};animation=null;status.textContent=play?'Playing the globe loop.':'Globe animation off.'}
     if(play&&!fallback&&!gif.hasAttribute('src'))gif.src=gif.dataset.fast||gif.dataset.src
     gif.hidden=!play||fallback
+    panel.classList.toggle("exploring", !play)
     reset.hidden=play
     toggle.hidden=instant()
     toggle.textContent=play?'Explore globe':'Play loop'
-    tips.textContent=play?'Drag the globe or select a city to explore.':'Drag or use the arrow keys to rotate.'
+    tips.textContent=play?'Drag or tap the globe to explore.':'Drag or use the arrow keys to rotate.'
     started=performance.now()
     schedule()
   }
@@ -110,7 +135,6 @@
   }
   toggle.addEventListener('click',()=>{
     if(playing()){choose(null);canvas.focus({preventScroll:true});return}
-    if(selected)selected.button.setAttribute('aria-pressed','false')
     selected=null;manual=false
     syncMode()
   })
@@ -124,23 +148,6 @@
   })
   reduced.addEventListener('change',syncMode)
   document.addEventListener('motionchange',syncMode)
-  // On small screens the same HTML directory opens in a popover.
-  const compact=matchMedia('(max-width:800px)')
-  const cityToggle=section.querySelector('#world-cities')
-  const directory=section.querySelector('.world-directory')
-  const closeList=section.querySelector('#world-close')
-  function closeCities(){
-    if(directory.hidePopover&&directory.matches(':popover-open'))directory.hidePopover()
-  }
-  function layoutCities(){
-    closeCities()
-    const overlay=compact.matches&&typeof directory.showPopover==='function'
-    cityToggle.hidden=closeList.hidden=!overlay
-    directory.toggleAttribute('popover',overlay)
-    section.classList.toggle('compact-list',overlay)
-  }
-  closeList.addEventListener('click',closeCities)
-  compact.addEventListener('change',layoutCities)
   function ripple(x,y,age,color,maxRadius){
     if(age<0||age>=1050)return
     const t=age/1050
@@ -337,10 +344,8 @@
     schedule()
   }
   function choose(c){
-    closeCities()
     explore()
     selected=c
-    for(const city of cities)city.button.setAttribute('aria-pressed',String(c===city))
     let to={...home}
     if(!c){
       status.textContent='Showing all routes from '+office.name+'.'
@@ -360,13 +365,6 @@
     animation={from:{...camera},to,start:performance.now()}
     schedule()
   }
-  for(const c of cities){
-    const button=document.createElement('button')
-    button.type='button';button.setAttribute('aria-pressed','false')
-    button.setAttribute('aria-label',c===office?c.name+', '+c.country+', main office':'Show '+office.name+' to '+c.name+', '+c.country)
-    button.append(...Array.from(c.li.childNodes));c.li.append(button);c.button=button
-    button.addEventListener('click',()=>choose(c))
-  }
   function rotate(lon,lat){
     explore()
     animation=null
@@ -376,6 +374,12 @@
   canvas.addEventListener('keydown',e=>{
     const step=e.shiftKey?30:10
     const delta={ArrowLeft:[step,0],ArrowRight:[-step,0],ArrowUp:[0,-step],ArrowDown:[0,step]}[e.key]
+    if(e.key==='Enter' || e.key===' '){
+      e.preventDefault()
+      if(instant())choose(null)
+      else toggle.click()
+      return
+    }
     if(e.key==='Home'){e.preventDefault();choose(null);return}
     if(!delta)return
     e.preventDefault();rotate(camera.lon+delta[0],camera.lat+delta[1])
@@ -410,7 +414,7 @@
   for(const event of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(event,release)
   section.querySelector('#world-reset').addEventListener('click',()=>choose(null))
   panel.hidden=false
-  layoutCities();syncMode()
+  syncMode()
   new ResizeObserver(resize).observe(canvas)
   window.addEventListener('resize',resize)
   resize()

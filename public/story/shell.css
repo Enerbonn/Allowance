@@ -58,3 +58,27 @@ header.floating{position:fixed;inset:0 0 auto;height:var(--head);padding:15px 0;
 .footer-invite{overflow:visible}
 .farewell{transform:translateY(6.4%)}
 @media(max-width:560px){.farewell{transform:translateY(6%)}}
+
+.sign-in:disabled{cursor:default;opacity:1}
+.btn.sign-in:disabled:hover{transform:none}
+
+.floating .actions { gap: 8px; white-space: nowrap }
+.floating .log-in { color: var(--blue); border: 1px solid #b3c7ef; background: white }
+.floating .log-in:hover { background: #e8efff; border-color: var(--blue) }
+@media (min-width: 801px) and (max-width: 1100px) {
+  .floating .bar { gap: 10px }
+  .floating .bar nav { gap: 12px; font-size: .84rem }
+  .floating .bar .actions .btn { padding-inline: 13px }
+}
+@media (min-width: 801px) and (max-width: 920px) {
+  .floating .bar nav { gap: 9px; font-size: .77rem }
+  .floating .bar .actions .btn { padding-inline: 9px; font-size: .82rem }
+}
+@media (max-width: 440px) {
+  .floating .actions { gap: 4px }
+  .floating .actions .btn { padding-inline: 10px; font-size: .8rem }
+  .floating .bar .brand { font-size: 1.1rem; gap: 5px }
+}
+@media (max-width: 365px) {
+  .floating .bar .brand { font-size: 0; gap: 0 }
+}

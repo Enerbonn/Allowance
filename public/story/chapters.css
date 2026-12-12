@@ -1,0 +1,217 @@
+/* The opening and closing headlines share the same route and staggered entrance. */
+.reveal-line { display: block; overflow: clip; padding: .08em; margin: -.08em }
+.reveal-line > * { display: block }
+@supports (background-clip: text) or (-webkit-background-clip: text) {
+  .reveal-line em { background-clip: text; -webkit-background-clip: text; -webkit-text-fill-color: transparent }
+  .intro .reveal-line em { background-image: linear-gradient(105deg,#3054e6 15%,#215fda 49%,#007e86 81%) }
+}
+.reveal-route { position: absolute; top: 100%; left: 0; width: 100%; height: auto; overflow: visible; pointer-events: none }
+.reveal-route circle { stroke: none; transform-box: fill-box; transform-origin: center }
+.reveal-route circle:first-of-type { filter: drop-shadow(0 0 6px #ffcf6680) }
+.reveal-route circle:last-of-type { filter: drop-shadow(0 0 6px #55f0da99) }
+.hero .intro h1 { position: relative; width: fit-content; max-width: 100%; margin-block: 0 .8em }
+.intro .reveal-route { width: 82% }
+@media(max-width: 980px) {
+  .heroGrid { min-height: calc(100svh - var(--head)) }
+}
+@media(min-width: 801px) and (max-height: 760px) {
+  .heroGrid { min-height: calc(100svh - var(--head)); padding-block: 16px 38px }
+}
+@media(max-width: 800px) {
+  .hero .intro h1 { margin-inline: auto; margin-bottom: .94em; font-size: min(11.5vw,4.6rem) }
+  .intro .reveal-route { left: 9% }
+}
+@media(max-width: 800px) and (max-height: 770px) {
+  .heroGrid { padding-block: 12px 38px }
+  .hero .intro h1 { margin-block: 10px .76em; font-size: min(11.5vw,6.35svh) }
+  .heroArt { width: min(85%,37svh); margin-top: 15px }
+  .hero-actions { margin-top: 16px }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .watching:not(.arriving) :is(.reveal-kicker,.reveal-line,.reveal-route,.world-intro p,.intro p) { opacity: 0 }
+  .arriving { --rise: .74s cubic-bezier(.2,.8,.18,1) both }
+  .arriving .reveal-kicker { animation: intro-fade var(--rise) }
+  .arriving .reveal-line > * { animation: intro-rise var(--rise) .07s }
+  .arriving .reveal-line em { animation-delay: .2s }
+  .arriving .reveal-route path { stroke-dasharray: 1; animation: intro-trace .78s cubic-bezier(.32,.02,.23,1) .43s both }
+  .arriving .reveal-route circle { animation: intro-dot .34s cubic-bezier(.2,.85,.3,1.4) .32s both }
+  .arriving .reveal-route circle:last-of-type { animation-delay: 1.02s }
+  .arriving :is(.intro p,.world-lead) { animation: intro-fade var(--rise) .43s }
+  .arriving .world-examples { animation: intro-fade var(--rise) .55s }
+}
+@keyframes intro-rise { from { transform: translateY(104%); opacity: 0 } }
+@keyframes intro-fade { from { transform: translateY(14px); opacity: 0 } }
+@keyframes intro-trace { from { stroke-dashoffset: 1 } to { stroke-dashoffset: 0 } }
+@keyframes intro-dot { from { transform: scale(0) } to { transform: scale(1) } }
+@media (forced-colors: active) {
+  .reveal-line em { -webkit-text-fill-color: currentColor }
+  .reveal-route { display: none }
+}
+
+/* The floating header sits inside the section's own background at each anchor. */
+.chapter-screen, .journey-screen {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+  align-items: center;
+  padding: var(--head) 0 0;
+}
+.chapter { padding-block: clamp(28px,5vh,76px) }
+.chapter-head, .split-labels {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.chapter-head { gap: 20px; align-items: end }
+.chapter h2 { margin: 14px 0 0; font-size: clamp(2.7rem,4.7vw,4.5rem) }
+.chapter h3 { font-size: clamp(1.55rem,2.2vw,2.1rem); line-height: 1.1; letter-spacing: -.045em }
+.chapter p { line-height: 1.5; color: #465a73; font-size: clamp(1rem,1.23vw,1.14rem) }
+#journey {
+  background: #0c223a;
+  color: white;
+  --focus: 12.5%;
+  position: relative;
+  --step-height: 100svh;
+  --journey-length: calc(var(--step-height) * 3);
+}
+.journey-steps { position: relative }
+.pinned .journey-steps { height: calc(100dvh + var(--journey-length)) }
+.pinned .journey-screen { position: sticky; top: 0 }
+.stage-stops { display: none }
+/* Native touch scrolling has one stop per illustration. The rest of the page flows normally. */
+@media (pointer: coarse) and (prefers-reduced-motion: no-preference) {
+  :root:has(#journey.pinned) { scroll-snap-type: y proximity }
+  #journey { --step-height: 52svh }
+  .pinned .stage-stops {
+    display: flex;
+    position: absolute;
+    inset: 0 0 auto;
+    height: calc(var(--journey-length) + 1px);
+    flex-direction: column;
+    justify-content: space-between;
+    pointer-events: none;
+  }
+  .stage-stops i { height: 1px; scroll-snap-align: start; scroll-snap-stop: always }
+}
+.journey-screen {
+  position: relative;
+  isolation: isolate;
+  background: radial-gradient(ellipse at 64% 37%,#183858,transparent 79%);
+}
+.journey-screen::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(#a3caff24 1px, transparent 1.4px) 50% 50% / 24px 24px;
+  mask-image: linear-gradient(transparent 4%, black 50%, transparent 88%);
+  z-index: -1;
+}
+.flow {
+  display: grid;
+  grid-template-columns: repeat(4,minmax(0,1fr));
+  position: relative;
+  margin: clamp(24px,4.6svh,68px) 0 clamp(24px,4svh,60px);
+  --art-size: min(17vw, 23svh, 252px);
+  --rail-y: calc(var(--art-size) + clamp(19px,3vh,38px));
+}
+.flow::before {
+  content: "";
+  position: absolute;
+  width: 35%;
+  height: 110%;
+  left: var(--focus);
+  top: -15%;
+  transform: translateX(-50%);
+  background: radial-gradient(ellipse, #5c9fff45 0%, transparent 70%);
+  transition: left .42s cubic-bezier(.22,.8,.24,1);
+  pointer-events: none;
+}
+.flow button { position: relative; color: #c2d6f0; --accent: #96cfff }
+.flow button:nth-of-type(2) { --accent: #b0c4ff }
+.flow button:nth-of-type(3) { --accent: #d7b6ff }
+.flow button:nth-of-type(4) { --accent: #8cf5d8 }
+.flow button img {
+  width: var(--art-size);
+  max-width: 94%;
+  height: var(--art-size);
+  object-fit: contain;
+  margin: 0 auto;
+  filter: drop-shadow(0 14px 15px #00142d55);
+  transform: scale(.83);
+  transition: transform .42s cubic-bezier(.2,.85,.2,1), filter .38s;
+}
+.flow button[aria-current] img { transform: translateY(-3%) scale(1.045); filter: drop-shadow(0 14px 25px #539cff50) }
+.flow button:not([aria-current]):is(:hover,:focus-visible) img { transform: translateY(-4%) scale(.95) }
+.flow button span { display: block; margin-top: calc(var(--rail-y) - var(--art-size) + 26px); font-size: clamp(1.25rem,2.05vw,1.95rem); letter-spacing: -.04em; font-weight: 700 }
+.flow button[aria-current] span { color: white }
+.track { position: absolute; left: 12.5%; width: 75%; top: var(--rail-y); height: 3px; background: #41607c; pointer-events: none }
+.track i { display: block; height: 100%; width: calc(var(--progress,0) * 100%); background: linear-gradient(90deg,#8abaff,#7bf1d7); box-shadow: 0 0 12px #83c9ff88 }
+.track img {
+  position: absolute; left: calc(var(--progress,0) * 100%); top: 50%;
+  width: clamp(32px,3.5vw,46px); z-index: 2; transform: translate(-50%,-50%);
+  filter: drop-shadow(0 2px 8px #ffb32d55);
+}
+.track i, .track img { transition: width .4s cubic-bezier(.22,.78,.2,1), left .4s cubic-bezier(.22,.78,.2,1) }
+.flow button[aria-current]::before {
+  content: "";
+  position: absolute;
+  top: calc(var(--rail-y) + 1.5px);
+  left: 50%;
+  width: clamp(25px,2.5vw,34px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 2px solid var(--accent);
+  transform: translate(-50%, -50%);
+  box-shadow: 0 0 14px color-mix(in srgb,var(--accent) 42%,transparent);
+  animation: step-lock .35s .25s ease-out both;
+}
+@keyframes step-lock {
+  from { opacity: 0; transform: translate(-50%,-50%) scale(1.8) }
+  65% { opacity: 1; transform: translate(-50%,-50%) scale(.92) }
+  to { opacity: .83; transform: translate(-50%,-50%) scale(1) }
+}
+.flow button::after {
+  content: ""; position: absolute; top: var(--rail-y); left: 50%;
+  width: 10px; height: 10px; border: 4px solid #12304c; border-radius: 50%;
+  background: #86a6c5; transform: translate(-50%, -42%); box-shadow: 0 0 0 1px #749ac4;
+}
+.flow button[aria-current]::after { background: var(--accent); box-shadow: 0 0 0 2px var(--accent),0 0 18px #88ceff90 }
+.split-bar { display: flex; height: clamp(13px,2vh,21px); border-radius: 40px; overflow: hidden; margin: 22px 0 18px; background: #0c223a }
+.split-bar i { flex-basis: 0; transition: flex-grow .42s cubic-bezier(.22,.8,.22,1); box-shadow: 2px 0 #112944 inset }
+.split-bar i:first-child, .split-labels span:first-child::before { background: var(--sky) }
+.split-bar i:nth-child(2), .split-labels span:nth-child(2)::before { background: var(--lilac) }
+.split-bar i:last-child, .split-labels span:last-child::before { background: var(--mint) }
+.split-labels span::before { content: ""; width: 10px; height: 10px; border-radius: 100%; margin-right: 7px; display: inline-block }
+.split-labels { color: #d9e8fc; gap: 6px }
+.split-labels b { color: white; margin-left: 3px }
+@media(max-width:1000px) {
+  .chapter h2 { font-size: 4.7vw }
+  .chapter-head { gap: 14px }
+  .split-labels { font-size: .89rem }
+}
+@media(max-width:800px) {
+  .chapter { width: min(91%,620px); padding-block: 26px 38px }
+  .chapter h2 { font-size: clamp(2rem,6.8vw,3.25rem); margin-top: 10px }
+  .chapter-head { align-items: start; flex-direction: column; gap: 20px }
+  .chapter .eyebrow { font-size: .76rem }
+  .split-labels { font-size: .84rem }
+  .split-labels b { display: block; margin: 6px 0 0; font-size: 1.24rem }
+}
+@media(max-width:470px) {
+  .chapter .eyebrow { font-size: .7rem }
+  .split-labels span::before { margin-right: 5px; width: 8px; height: 8px }
+  #controls h2 { font-size: clamp(1.65rem,7vw,2rem) }
+  #controls .chapter { padding-block: 16px 26px }
+}
+@media(max-width:365px) {
+  .chapter h2 { font-size: 8.1vw }
+  .split-labels { font-size: .78rem }
+}
+@media(max-height:930px) and (min-width:801px) {
+  .chapter h2 { font-size: min(4.7vw, 6.9vh); margin-top: 10px }
+}
+@media(max-height:825px) and (min-width:801px) {
+  .chapter { padding-block: 15px 24px }
+  .chapter h2 { font-size: min(4.3vw, 7.1vh); margin-top: 8px }
+}

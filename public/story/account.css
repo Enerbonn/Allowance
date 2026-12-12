@@ -1,0 +1,101 @@
+body:has(#account[open]) { overflow: hidden }
+#account {
+  width: min(520px, 94vw);
+  max-width: none;
+  max-height: 94dvh;
+  margin: auto;
+  padding: 20px 26px 26px;
+  border-radius: 30px;
+  background: radial-gradient(ellipse at 95% 12%, #254e7c, transparent 48%), var(--ink);
+  color: white;
+  text-align: left;
+  box-shadow: 0 24px 90px #01112355;
+  overscroll-behavior: contain;
+}
+#account::backdrop { background: #05172d99; backdrop-filter: blur(7px) }
+#account [hidden] { display: none }
+.account-top, .account-heading, .account-modes, #roleList button, #account button {
+  display: flex;
+  align-items: center;
+}
+.account-top { justify-content: space-between }
+#account button { gap: 8px; font-weight: 700; justify-content: center; min-height: 42px }
+#chooseRole { font-size: 14px; color: #dcecff }
+#chooseRole:hover { color: white }
+#closeAccount { margin-left: auto; width: 42px; background: #ffffff18; border-radius: 50% }
+#closeAccount:hover { background: #ffffff30 }
+.account-heading { position: relative; min-height: 104px; padding: 10px 0 20px }
+#account h2 {
+  font-size: clamp(28px, 5vw, 36px);
+  letter-spacing: -.055em;
+  line-height: 1.03;
+  width: 67%;
+  color: white;
+  margin: 0;
+  text-wrap: balance;
+  outline: none;
+}
+.account-heading img { position: absolute; width: 32%; right: 0; bottom: -4px; pointer-events: none }
+.account-panel {
+  position: relative;
+  padding: 22px 24px 18px;
+  background: white;
+  color: var(--ink);
+  border-radius: 20px;
+}
+.account-modes { padding: 4px; border-radius: 32px; background: #eef4ff }
+.account-modes button { flex: 1; border-radius: 26px; font-size: 15px }
+.account-modes button[aria-pressed=true] { color: white; background: var(--ink); box-shadow: 0 2px 6px #0c223a20 }
+.account-modes button[aria-pressed=false]:hover { color: var(--blue) }
+#account p { color: #455d78; margin: 17px 0; font-size: 15px; line-height: 1.4; letter-spacing: normal }
+#accountForm { display: grid; gap: 15px }
+#accountForm label { display: block; font-size: 14px; font-weight: 700; margin: 0; text-align: left }
+#accountForm input {
+  display: block;
+  margin: 7px 0 0;
+  width: 100%;
+  height: 48px;
+  border: 1px solid #bfcee6;
+  border-radius: 12px;
+  background: #fbfdff;
+  color: var(--ink);
+  padding: 0 14px;
+  font: 400 16px Arial, sans-serif;
+}
+#accountForm input:focus { outline: 3px solid #3055d922; border-color: var(--blue) }
+.password-box { position: relative }
+#accountForm #accountPassword { padding-right: 52px }
+#showPassword { position: absolute; right: 3px; top: 3px; width: 44px; color: #285297; border-radius: 12px }
+#accountPassword[type=password] + button .slash { display: none }
+#account .account-primary {
+  background: var(--blue);
+  color: white;
+  border-radius: 28px;
+  width: 100%;
+  min-height: 49px;
+  margin-top: 3px;
+}
+#account .account-primary:hover { background: #2445c0 }
+#account .account-note { margin-top: 13px; text-align: center; font-size: 12px; color: #52647c }
+#account #roleList button {
+  text-align: left; justify-content: flex-start; gap: 14px; width: 100%;
+  border-radius: 15px; padding: 15px 10px; background: #eef5ff; font-size: 18px;
+}
+#roleList button + button { margin-top: 12px }
+#account #roleList button:hover { background: #dceaff }
+#roleList small { font-size: 14px; font-weight: 400; margin-top: 4px }
+#roleList img { width: 17% }
+#accountResult { text-align: center }
+#accountResult img { margin: auto; width: 80px }
+@media(max-width: 540px) {
+  #account { padding: 12px 14px 14px; border-radius: 23px }
+  .account-panel { padding: 16px }
+  .account-heading { min-height: 90px; padding: 10px 0 16px }
+  #account h2 { font-size: clamp(23px, 6.8vw, 30px) }
+  #account p { margin: 13px 0; font-size: 14px }
+  #accountForm { gap: 12px }
+}
+@media(prefers-reduced-motion: no-preference) {
+  #account[open] { animation: account-enter .2s ease-out }
+  @keyframes account-enter { from { opacity: 0; transform: translateY(10px) } }
+}
