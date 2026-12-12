@@ -58,6 +58,3 @@ header.floating{position:fixed;inset:0 0 auto;height:var(--head);padding:15px 0;
 .footer-invite{overflow:visible}
 .farewell{transform:translateY(6.4%)}
 @media(max-width:560px){.farewell{transform:translateY(6%)}}
-
-.sign-in:disabled{cursor:default;opacity:1}
-.btn.sign-in:disabled:hover{transform:none}

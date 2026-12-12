@@ -39,9 +39,8 @@ await persistence?.checkpoint();
 if (hostedOrigin) {
   app.get('/', (_req, res) => res.type('text/plain').send('Allowance API'));
 } else if (process.argv.includes('--production')) {
-  app.get('/', (_req, res) => res.sendFile(resolve('dist/story/index.html')));
   app.use(express.static(resolve('dist')));
-  app.use((_req, res) => res.sendFile(resolve('dist/index.html')));
+  app.use((_req, res) => res.sendFile(resolve('dist/app.html')));
 } else {
   const { createServer } = await import('vite');
   const vite = await createServer({ server: { middlewareMode: true }, appType: 'spa' });

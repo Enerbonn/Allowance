@@ -11,7 +11,7 @@ function WorkspaceDialog({label,close,children}:{label:string;close:()=>void;chi
 type AccessRole = 'owner' | 'member';
 
 export function SignIn({ ready, connection }: { ready: (role: AccessRole) => Promise<void>; connection:StartupState }) {
-  const [role, setRole] = useState<AccessRole | null>(null);
+  const [role, setRole] = useState<AccessRole | null>(() => /^\/login\/?$/.test(window.location.pathname) ? 'owner' : null);
   const [mode, setMode] = useState<'signin' | 'signup' | 'email'>('signin');
   const [status, setStatus] = useState<{ setupRequired: boolean; ownerNeedsEmail: boolean; sessionRole?: AccessRole } | null>(null);
   const [email, setEmail] = useState('');
