@@ -1,4 +1,3 @@
-import { duplicateWarning, repeatSource, repeatDraft } from '../server/repeat-purchase';
 import { Trash2 } from 'lucide-react';
 import { useMobilePanel } from './use-mobile-panel';
 import { PurchaseOutcome } from './PurchaseOutcome';
@@ -20,7 +19,7 @@ import type { SpendRequest, Person, Policy, Project, Task, Supplier, Event, Chec
 
 type RequestItem = SpendRequest & { checks: PolicyCheck[]; paymentProgress?: {canCheck:boolean;label:string;detail:string} };
 type Draft = { draftId?: string; supplierName?: string; title: string; taskId: string; supplierId: string; category: string; amount: string; purpose: string; evidenceUrl: string };
-type ChatMessage = { dismissed?: boolean; id: string; role: string; text: string; model?: string; showHelp?: boolean; draftUnavailable?: boolean; draft?: Draft | null; proposals?: any[]; sources?: {id:string;title:string}[] };
+type ChatMessage = { repeatOf?: string; dismissed?: boolean; id: string; role: string; text: string; model?: string; showHelp?: boolean; draftUnavailable?: boolean; draft?: Draft | null; proposals?: any[]; sources?: {id:string;title:string}[] };
 type MemberRecord = Person & {weeklySpent:number; weeklyResetAt:string};
 type Data = { paymentHistory?: Pick<SpendRequest,'requesterId'|'amount'|'mode'|'status'|'receipt'|'committedAt'>[]; messages: ChatMessage[]; person: MemberRecord; people: MemberRecord[]; projects: (Project & { committed: number })[]; tasks: Task[]; suppliers: Supplier[]; policy: Policy; requests: RequestItem[]; events: Event[]; categories: string[]; ai: { provider: string | null; connected: boolean; model: string | null; lastChecked: string | null; message: string }; integrations: { payments: string; wallet: boolean; velo: boolean; noir: boolean; sampleWorkspace: boolean } };
 const amount = (n: number) => new Intl.NumberFormat('en-US', { maximumFractionDigits: 7 }).format(n / 1e7);
@@ -386,14 +385,39 @@ function RequestDetail({ data, request: r, busy, close, action, retry, cancel, r
   useEffect(() => { setNote(''); setTab('Details'); }, [r.id]);
   const requester = data.people.find(p => p.id === r.requesterId); const failed = r.checks.filter(c => !c.pass);
   return <aside className="detail-pane" aria-label={`Details for ${r.title}`}><div className="detail-header"><span>Request details</span><button className="icon-btn" onClick={close} aria-label="Close request details"><PanelRightClose size={19}/></button></div><div className="detail-scroll"><div className="purchase-slip"><div className="detail-id">{r.id}<span>{relative(r.createdAt)}</span></div><h2>{r.title}</h2><Badge status={r.status} mode={r.mode}/><div className="detail-amount">{amount(r.amount)} <span>XLM</span><small>{r.mode==='testnet'?'Stellar Testnet purchase':'Simulated purchase amount'}</small></div></div>
-    <PurchaseOutcome request={r} events={data.events}/>
+
     <div className="requester-line"><Avatar person={requester} small/><span><strong>{requester?.name}</strong><small>{requester?.title}</small></span></div><div className="detail-tabs" role="group" aria-label="Request information">{['Details', 'Policy checks', 'Timeline'].map(t => <button aria-pressed={tab===t} className={tab === t ? 'active' : ''} key={t} onClick={() => setTab(t)}>{t}</button>)}</div>
-    {tab === 'Details' && <><dl className="detail-facts"><div><dt>Project</dt><dd>{data.projects.find(p => p.id === r.projectId)?.name}</dd></div><div><dt>Task</dt><dd>{data.tasks.find(t => t.id === r.taskId)?.title}</dd></div><div><dt>Supplier</dt><dd>{data.suppliers.find(s => s.id === r.supplierId)?.name || r.supplierName || 'Not provided'}</dd></div><div><dt>Category</dt><dd>{r.category}</dd></div><div><dt>Policy</dt><dd>Version {r.policyVersion}</dd></div></dl><section className="detail-section"><h3>Why it’s needed</h3><p>{r.purpose}</p></section><section className="detail-section"><h3>Supporting reference</h3>{r.evidenceId && <a className="evidence-link" href={'/api/evidence/'+r.evidenceId} download><FileText size={15}/><span>Download attached evidence<small>Available for the owner to review.</small></span><ArrowDownToLine size={14}/></a>}{r.evidenceUrl ? <a className="evidence-link" href={r.evidenceUrl} target="_blank" rel="noreferrer"><Link size={15}/><span>{new URL(r.evidenceUrl).hostname}<small>Supplied link · not independently verified</small></span><ExternalLink size={13}/></a> : <p>No quote link supplied.</p>}</section><section className={`ai-note ${r.ai ? 'reviewed' : ''}`}><div><KoaAvatar size={17}/><strong>{r.status === 'analyzing' ? 'Looking into the details…' : r.ai ? 'Koa’s assessment' : 'Ready for your judgment'}</strong></div><p>{r.ai?.summary || (r.status === 'analyzing' ? 'Checking the task, purchase purpose, and approved policy.' : 'Review the policy checks or ask the assistant for an assessment.')}</p>{r.ai?.reasoning?.length ? <ul>{r.ai.reasoning.map((s, i) => <li key={i}>{s}</li>)}</ul> : null}{r.ai?.model && <small>{r.ai.model} · {r.ai.provider}</small>}</section>{r.status==='needs_review' && r.reasons.length>0 && <section className="detail-section"><h3>Why review is needed</h3><ul>{r.reasons.map(reason=><li key={reason}>{reason}</li>)}</ul></section>}{r.ai?.missingInformation.length ? <section className="detail-section"><h3>Information needed</h3><ul>{r.ai.missingInformation.map(s => <li key={s}>{s}</li>)}</ul></section> : null}{r.comment && r.comment !== r.ai?.summary && <section className="detail-section"><h3>Decision note</h3><p>{r.comment}</p></section>}{r.receipt && <details className="receipt-reference"><summary>Receipt reference</summary><code>{r.receipt}</code></details>}</>}
+    {tab === 'Details' && <><dl className="detail-facts"><div><dt>Project</dt><dd>{data.projects.find(p => p.id === r.projectId)?.name}</dd></div><div><dt>Task</dt><dd>{data.tasks.find(t => t.id === r.taskId)?.title}</dd></div><div><dt>Supplier</dt><dd>{data.suppliers.find(s => s.id === r.supplierId)?.name || r.supplierName || 'Not provided'}</dd></div><div><dt>Category</dt><dd>{r.category}</dd></div><div><dt>Policy</dt><dd>Version {r.policyVersion}</dd></div></dl><section className="detail-section"><h3>Why it’s needed</h3><p>{r.purpose}</p></section><section className="detail-section"><h3>Supporting reference</h3>{r.evidenceId && <a className="evidence-link" href={'/api/evidence/'+r.evidenceId} download><FileText size={15}/><span>Download attached evidence<small>Available for the owner to review.</small></span><ArrowDownToLine size={14}/></a>}{r.evidenceUrl ? <a className="evidence-link" href={r.evidenceUrl} target="_blank" rel="noreferrer"><Link size={15}/><span>{new URL(r.evidenceUrl).hostname}<small>Supplied link · not independently verified</small></span><ExternalLink size={13}/></a> : <p>No quote link supplied.</p>}</section>{(r.ai || r.status === 'analyzing') && <section className={`ai-note ${r.ai ? 'reviewed' : ''}`}><div><KoaAvatar size={17}/><strong>{r.status === 'analyzing' ? 'Looking into the details…' : 'Koa’s assessment'}</strong></div><p>{r.ai?.summary || 'Checking the task, purchase purpose, and approved policy.'}</p>{r.ai?.reasoning?.length ? <ul>{r.ai.reasoning.map((s, i) => <li key={i}>{s}</li>)}</ul> : null}{r.ai?.model && <small>{r.ai.model} · {r.ai.provider}</small>}</section>}{r.status==='needs_review' && r.reasons.length>0 && <section className="detail-section"><h3>Why review is needed</h3><ul>{r.reasons.map(reason=><li key={reason}>{reason}</li>)}</ul></section>}{r.ai?.missingInformation.length ? <section className="detail-section"><h3>Information needed</h3><ul>{r.ai.missingInformation.map(s => <li key={s}>{s}</li>)}</ul></section> : null}{r.comment && r.comment !== r.ai?.summary && <section className="detail-section"><h3>Decision note</h3><p>{r.comment}</p></section>}{r.receipt && <details className="receipt-reference"><summary>Receipt reference</summary><code>{r.receipt}</code></details>}</>}
     {tab === 'Policy checks' && <div className="checks-list"><p className="muted">Current rules are checked again before every payment. Evidence presence does not prove authenticity.</p>{r.checks.map(c => <div key={c.label} className={c.pass ? 'check-pass' : 'check-fail'}>{c.pass ? <CheckCircle2 size={17}/> : <CircleAlert size={17}/>}<span><strong>{c.label}</strong><p>{c.detail}</p></span></div>)}</div>}
     {tab === 'Timeline' && <div className="mini-timeline">{data.events.filter(e => e.requestId === r.id).map(e => <div key={e.id}><span className="timeline-dot"/><strong>{e.title}</strong><p>{e.detail}</p><small>{e.actor} · {new Date(e.createdAt).toLocaleString()}</small></div>)}</div>}
     {tab === 'Details' && data.person.role === 'owner' && !['authorized','analyzing'].includes(r.status) &&
       <DeleteRecord key={r.id + r.status + r.updatedAt} record={r} onDeleted={async () => {close(); await refresh();}}/>}
-    </div><div className="detail-actions">{data.person.role === 'owner' && r.mode !== 'testnet' && r.status === 'needs_review' && <p>This sample request can be reviewed. Payment authorization requires a Testnet request.</p>}{r.paymentProgress && <p role="status"><strong>{r.paymentProgress.label}</strong><br/>{r.paymentProgress.detail}</p>}{['needs_review', 'blocked','authorized'].includes(r.status) && data.person.role === 'owner' ? <><label htmlFor="decision-note">Your decision note</label><textarea id="decision-note" value={note} onChange={e => setNote(e.target.value)} placeholder="Explain the decision for the team…" maxLength={1500}/>{r.status!=='authorized' && failed.length > 0 && <p className="inline-warning"><LockKeyhole size={13}/>Resolve {failed.length} policy check{failed.length > 1 ? 's' : ''} before approving.</p>}<div className="decision-buttons"><button className="secondary-btn" disabled={r.status==='authorized' || !!busy || !note.trim()} onClick={() => void action('decline', note)}>Decline</button><button className="primary-btn" disabled={r.mode!=='testnet' || !!busy || (r.status!=='authorized' && (!note.trim() || failed.length > 0))} onClick={() => void action('approve', note)}>{busy === 'decision' ? <LoaderCircle size={15} className="spin"/> : <Check size={16}/>}{r.status==='authorized'?'Check payment status':'Authorize Testnet payment'}</button></div><button className="text-btn retry" disabled={!!busy} onClick={() => void retry()}><RefreshCw size={13}/>Request assessment</button></> : r.status === 'analyzing' ? <div className="analyzing-state"><LoaderCircle size={17} className="spin"/>Review in progress<button className="text-btn" disabled={!!busy} onClick={() => void cancel()}>Cancel</button></div> : r.status === 'paid' ? <p className="completed-note"><ShieldCheck size={17}/>Saved in workspace history.</p> : ['needs_review', 'blocked'].includes(r.status) ? <><button className="secondary-btn" disabled={!!busy} onClick={() => void retry()}><RefreshCw size={14}/>Retry assessment</button><button className="text-btn" disabled={!!busy} onClick={() => void cancel()}>Cancel request</button></> : r.paymentProgress ? null : <p className="muted">This request is closed.</p>}</div></aside>;
+    </div>
+    <div className="detail-actions">
+      <PurchaseOutcome key={r.id} request={r} events={data.events}/>
+      {r.status === 'authorized' && data.person.role === 'owner' &&
+        <button className="secondary-btn check-payment" disabled={!!busy} onClick={() => void action('approve', '')}>
+          <RefreshCw size={15} className={busy === 'decision' ? 'spin' : ''}/>Check payment status
+        </button>}
+      {r.status === 'analyzing' && <button className="text-btn" disabled={!!busy} onClick={() => void cancel()}>Cancel request</button>}
+      {(r.status === 'needs_review' || r.status === 'blocked') && (data.person.role === 'owner' ? <>
+        {r.mode !== 'testnet' && <p>This sample request can be reviewed. Payment authorization requires a Testnet request.</p>}
+        <label htmlFor="decision-note">Your decision note</label>
+        <textarea id="decision-note" value={note} onChange={e => setNote(e.target.value)} placeholder="Explain the decision for the team…" maxLength={1500}/>
+        {failed.length > 0 && <p className="inline-warning"><LockKeyhole size={13}/>Resolve {failed.length} policy check{failed.length > 1 ? 's' : ''} before approving.</p>}
+        <div className="decision-buttons">
+          <button className="secondary-btn" disabled={!!busy || !note.trim()} onClick={() => void action('decline', note)}>Decline</button>
+          <button className="primary-btn" disabled={r.mode !== 'testnet' || !!busy || !note.trim() || failed.length > 0} onClick={() => void action('approve', note)}>
+            {busy === 'decision' ? <LoaderCircle size={15} className="spin"/> : <Check size={16}/>}Authorize Testnet payment
+          </button>
+        </div>
+        <button className="text-btn retry" disabled={!!busy} onClick={() => void retry()}><RefreshCw size={13}/>Request assessment</button>
+      </> : <>
+        <button className="secondary-btn" disabled={!!busy} onClick={() => void retry()}><RefreshCw size={14}/>Retry assessment</button>
+        <button className="text-btn" disabled={!!busy} onClick={() => void cancel()}>Cancel request</button>
+      </>)}
+    </div>
+  </aside>;
 }
 
 function NewRequest({ data, initial, close, created }: { data: Data; initial?: Draft | null; close: () => void; created: (id: string) => Promise<void> }) {
@@ -522,9 +546,11 @@ function DraftActions({ entry, data, onDraft, onRequest, refresh }: {
   if (data.person.role !== 'member' || entry.role !== 'assistant') return null;
   const submitted=data.requests.find(r=>r.idempotencyKey===entry.id);
   if (submitted) return <button className="text-btn" onClick={()=>onRequest(submitted.id)}>View submitted request <ArrowRight size={14}/></button>;
-  const warning = !entry.draft && duplicateWarning(entry.text);
-  const prior = warning && repeatSource(entry.text,data.requests,data.tasks,data.person.id);
-  if (!entry.draft && !entry.draftUnavailable && !warning) return null;
+  if (!entry.draft && !entry.draftUnavailable) return null;
+  const draft = entry.draft;
+  const prior = draft && entry.repeatOf && data.requests.some(r =>
+    r.id === entry.repeatOf && r.requesterId === data.person.id && r.status === 'paid' && r.taskId === draft.taskId &&
+    data.tasks.some(task => task.id === r.taskId && task.projectId === r.projectId && task.active && task.assigneeId === data.person.id));
   async function dismiss() {
     setBusy(true);setError('');
     try {
@@ -533,18 +559,18 @@ function DraftActions({ entry, data, onDraft, onRequest, refresh }: {
     } catch (e) {setError((e as Error).message);}
     finally {setBusy(false);}
   }
-  const draft = entry.draft || (prior ? repeatDraft(prior) : null);
+
   const actions = <div className="draft-actions">
     {!entry.dismissed && <button type="button" className={entry.draft ? 'primary-btn' : 'secondary-btn'}
       onClick={()=>onDraft(draft ? {...draft,draftId:entry.id} : null)}>
-      {entry.draft ? 'Preview request' : prior ? 'Draft anyway' : 'Open request form'} <ArrowRight size={14}/>
+      {prior ? 'Draft anyway' : draft ? 'Preview request' : 'Open request form'} <ArrowRight size={14}/>
     </button>}
     <button type="button" className="text-btn" disabled={busy} onClick={()=>void dismiss()}>
       {entry.dismissed ? 'Undo dismiss' : 'Dismiss'}
     </button>
     {error && <p className="form-error" role="alert">{error}</p>}
   </div>;
-  if (entry.dismissed || !draft || !entry.draft) return actions;
+  if (entry.dismissed || !draft) return actions;
   return <div className="draft-card">
     <span><FileText size={17}/>Purchase request draft</span><h3>{draft.title}</h3>
     <p>{draft.amount} XLM · {data.suppliers.find(s=>s.id===draft.supplierId)?.name || draft.supplierName || 'Supplier not provided'}</p>

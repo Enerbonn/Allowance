@@ -1,4 +1,39 @@
-import type { SpendRequest, Task } from './domain.ts';
+import { units, type SpendRequest, type Supplier, type Task } from './domain.ts';
+
+// Only a validated draft can trigger a duplicate warning. A reference in chat
+// (including a receipt lookup) is not a request to buy something again.
+type Draft = Pick<SpendRequest,'taskId'|'supplierId'|'supplierName'|'title'|'purpose'|'category'> & {amount:string};
+const clean = (s:string) => s.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+
+export function matchingPurchase(draft: Draft, requests: SpendRequest[], tasks: Task[], member: string) {
+  const task = tasks.find(t => t.id === draft.taskId && t.active && t.assigneeId === member);
+  if (!task || !clean(draft.purpose) || !clean(draft.title)) return;
+  const amount = units(draft.amount);
+  return requests.find(r => r.requesterId === member && r.status === 'paid' &&
+    r.taskId === task.id && r.projectId === task.projectId && r.amount === amount &&
+    r.category === draft.category && r.supplierId === draft.supplierId &&
+    (r.supplierId || clean(r.supplierName || '') === clean(draft.supplierName || '')) &&
+    clean(r.title) === clean(draft.title) && clean(r.purpose) === clean(draft.purpose));
+}
+
+export function wantsPurchaseDraft(text: string) {
+  return /^(?:koa[,!]?\s+)?(?:(?:can|could|would) you\s+)?(?:please\s+)?(?:draft\b|(?:create|make|prepare|start)\b.{0,36}\b(?:request|draft)\b|(?:i (?:need|want) to )?request (?:a|an|another|\d)\b)/i.test(text.trim());
+}
+
+// Preserve explicit facts in a self-contained request, even if the model
+// mistakenly answers with an earlier purchase. Ambiguous inputs stay with Koa.
+export function explicitPurchase(text:string, tasks:Task[], suppliers:Supplier[], member:string) {
+  if (!wantsPurchaseDraft(text) || /https?:\/\/|\bREQ-/i.test(text)) return;
+  const active = tasks.filter(t => t.active && t.assigneeId === member);
+  if (active.length !== 1 || text.match(/\b\d+(?:\.\d+)?\s*XLM\b/gi)?.length !== 1) return;
+  const fields = text.match(/\b(?:request for|draft|request)\s+(?:(?:a|an|another)\s+)?(\d+(?:\.\d+)?)\s*XLM\s+([^.!?]{5,120})[.!?]\s+((?:I |We |For |To ).{14,})$/i);
+  if (!fields) return;
+  const [,amount,title,purpose] = fields;
+  const matches = suppliers.filter(s => clean(title).startsWith(clean(s.name) + ' '));
+  if (matches.length !== 1) return;
+  const supplier = matches[0];
+  return {title:title.trim(), purpose, amount, supplierId:supplier.id, category:supplier.category, taskId:active[0].id, evidenceUrl:''};
+}
 
 export function duplicateWarning(text: string) {
   return /\b(?:duplicate|already (?:been )?(?:paid|purchased|bought|ordered|requested|completed|submitted|processed)|previously (?:paid|purchased|bought)|purchased (?:this|that) before)\b/i.test(text);

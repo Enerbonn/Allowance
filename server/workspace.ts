@@ -7,7 +7,7 @@ import { isConfirmedTestnetPayment, ledgerAnswer, retrieve, spendingSummary, typ
 import { redact, requestsOverride, sanitize } from './assistant-safety.ts';
 import { asksForBalance, balanceReply } from './assistant-balances.ts';
 import { installRecordControls } from './request-records.ts';
-import { duplicateWarning, repeatSource, repeatDraft, repeatIntent } from './repeat-purchase.ts';
+import { duplicateWarning, repeatSource, repeatDraft, repeatIntent, explicitPurchase, matchingPurchase, wantsPurchaseDraft } from './repeat-purchase.ts';
 import { createSetupRecord, memberBudget, memberProfileFields, setupSchemas } from './setup.ts';
 import { agentSettingsSchema, parseAgentSettings, type installTestnet } from './testnet.ts';
 import { Store, manilaWeek } from './store.ts';
@@ -159,7 +159,7 @@ export function installWorkspace(app:Express,store:Store,o:{auth:RequestHandler;
     const message=redact(z.string().trim().min(3).max(3000).parse(req.body.message));const p=res.locals.person as Person;const isOwner=p.role==='owner';
     const tasks=store.tasks().filter(t=>isOwner||t.assigneeId===p.id);const requests=isOwner?store.requests():store.requestsFor(p.id);
     const generation = store.setting('chat-generation:' + p.id);
-    const chats=store.personRecords<{role:string;text:string;createdAt:string;ledgerIntent?:LedgerQuestion;balanceInquiry?:boolean;generation?:string;dismissed?:boolean}>('chat',p.id)
+    const chats=store.personRecords<{role:string;text:string;createdAt:string;ledgerIntent?:LedgerQuestion;balanceInquiry?:boolean;generation?:string;dismissed?:boolean;repeatOf?:string;draft?:z.infer<typeof draftSchema>}>('chat',p.id)
       .filter(chat => chat.generation === generation && !chat.dismissed);
     const save=(role:string,text:string,extra={})=>{const entry={id:randomUUID(),personId:p.id,role,text,createdAt:new Date().toISOString(),generation,...extra};store.put('chat',entry.id,entry);return entry;};
     save('user',message);
@@ -177,10 +177,11 @@ export function installWorkspace(app:Express,store:Store,o:{auth:RequestHandler;
     if (asksForBalance(message, previous?.balanceInquiry) &&
         (isOwner || /\b(?:wallets?|escrow|noir|purchase funds)\b/i.test(message))) return answerBalance();
     if (!isOwner && repeatIntent(message)) {
-      const reference = /\bREQ-/i.test(message) ? message : previous && duplicateWarning(previous.text) ? previous.text : '';
+      const reference = /\bREQ-/i.test(message) ? message : previous?.repeatOf || '';
       const prior = repeatSource(reference,requests,tasks,p.id);
       if (prior) return res.json(save('assistant', 'Here’s a new draft for the same item. Check the price and explain why you need another purchase before submitting.', {
-        draft:repeatDraft(prior), sources:[{id:prior.id,title:prior.title}], proposals:[],
+        draft:previous?.repeatOf===prior.id && previous.draft ? previous.draft : repeatDraft(prior),
+        sources:[{id:prior.id,title:prior.title}], proposals:[],
       }));
     }
     const accounted = store.removedPayments(isOwner ? undefined : p.id);
@@ -200,6 +201,11 @@ export function installWorkspace(app:Express,store:Store,o:{auth:RequestHandler;
     const history=(isOwner ? retrieve(message,contextChats,m=>m.text,10,6) : contextChats.slice(0,12)).sort((a,b)=>a.createdAt.localeCompare(b.createdAt)).map(m=>({role:m.role,text:m.text.slice(0,1200)}));
     const names=new Map(store.people().map(person=>[person.id,person.name]));
     const suppliers=store.suppliers();
+    const lastPrompt = chats.find(chat => chat.role === 'user')?.text;
+    const retryPrompt = !isOwner && !mentionedIds.size && repeatIntent(message) && previous && duplicateWarning(previous.text)
+      && lastPrompt && wantsPurchaseDraft(lastPrompt) ? lastPrompt : undefined;
+    const drafting = !isOwner && wantsPurchaseDraft(retryPrompt || message);
+    const explicit = drafting && explicitPurchase(retryPrompt || message,tasks,suppliers,p.id);
     const projects=store.projects().filter(project=>isOwner||tasks.some(task=>task.projectId===project.id));
     const requestIds=new Set(requests.map(r=>r.id));
     const matchedRequests = requests.filter(record => mentionedIds.has(record.id)).slice(0, 8);
@@ -242,7 +248,12 @@ export function installWorkspace(app:Express,store:Store,o:{auth:RequestHandler;
         try { units(draft.data.amount); } catch { return null; }
         return draft.data;
       };
-      const safeResult = sanitize(await o.callAI(payload));
+      // Keep receipt lookups and follow-ups contextual. A fully specified new
+      // purchase needs the assignment and policy, not an old receipt or refusal.
+      const draftInput = {...payload,message:retryPrompt || message,requests:[],activity:[],history:explicit ? [] : history,
+        ledgerCoverage:{...payload.ledgerCoverage,retrievedRequests:0}};
+      const input = drafting && !mentionedIds.size ? draftInput : payload;
+      const safeResult = sanitize(await o.callAI(input));
       if (generation !== store.setting('chat-generation:' + p.id)) {
         return res.status(409).json({error:'The workspace changed. Send your message again.'});
       }
@@ -258,10 +269,17 @@ export function installWorkspace(app:Express,store:Store,o:{auth:RequestHandler;
           /\b(?:balance|contains?|holds?|currently has|remaining funds)\b/i.test(answer.reply) &&
           /\d/.test(answer.reply) && !answer.draft) return answerBalance();
       let draft = isOwner ? null : parseDraft(answer.draft);
-      const missingDraft = !isOwner && !draft && (answer.draft != null || draftClaim.test(answer.reply));
+      const refused = drafting && duplicateWarning(answer.reply);
+      if (explicit && (draft || refused)) {
+        // Use the member's wording when the provider rewrites an explicit
+        // purpose to match a previous purchase. Still validate every field.
+        const original = parseDraft({...explicit, category:draft?.category ?? explicit.category});
+        if (original) draft = original;
+      }
+      const missingDraft = !isOwner && !draft && (refused || answer.draft != null || draftClaim.test(answer.reply));
       if (missingDraft) {
         try {
-          const retry = sanitize(await o.callAI({...payload, agentInstructions: instructions +
+          const retry = sanitize(await o.callAI({...draftInput, agentInstructions: instructions +
             '\nYour previous answer omitted a valid draft. Return the structured draft now if the current purchase details are known. A link and a listed supplier are optional. Otherwise ask only for the missing essential detail.'}));
           const corrected = z.object({scope:z.literal('workspace'),reply:z.string().min(1).max(7000),draft:z.unknown().optional()}).safeParse(retry);
           if (corrected.success) {
@@ -273,7 +291,7 @@ export function installWorkspace(app:Express,store:Store,o:{auth:RequestHandler;
       if (generation !== store.setting('chat-generation:' + p.id)) {
         return res.status(409).json({error:'The workspace changed. Send your message again.'});
       }
-      const draftUnavailable = missingDraft && !draft && (draftClaim.test(answer.reply) || answer.draft != null);
+      const draftUnavailable = missingDraft && !draft && (duplicateWarning(answer.reply) || draftClaim.test(answer.reply) || answer.draft != null);
       const noteRequested = /^(?:(?:please|i want (?:you |the assistant )?to|can you|could you|help me)\s+)?(?:remember\b|tandaan\b|make (?:a )?note\b|(?:save|add|i-save)\b[^.!?]*\b(?:note|memory)\b)/i.test(message);
       const proposals=[];
       for(const proposal of answer.proposals){
@@ -292,11 +310,12 @@ export function installWorkspace(app:Express,store:Store,o:{auth:RequestHandler;
         }
         const stored={...proposal,id:randomUUID(),personId:p.id,state:'pending',policyVersion:store.policy().version,profileVersion:store.get<Person>('people',proposal.targetId)?.profileVersion||0};store.put('proposals',stored.id,stored);proposals.push(stored);
       }
-      const prior = !isOwner && !draft && duplicateWarning(answer.reply) ? repeatSource(answer.reply,requests,tasks,p.id) : undefined;
-      const reply = prior ? 'You already purchased this item (' + prior.id + '). If you need another one, you can review a separate draft.'
+      const prior = drafting && draft ? matchingPurchase(draft,requests,tasks,p.id) : undefined;
+      const reply = prior ? 'You already purchased this item for the same purpose (' + prior.id + '). Review the new draft if you need it again.'
         : draft ? 'Your draft is ready. Preview the details, make any edits, and submit it for review.'
         : draftUnavailable ? 'I couldn’t prepare a draft from those details. You can open the request form to review and enter them yourself.' : answer.reply;
-      o.connected(answer.model);res.json(save('assistant',redact(reply),{draft,draftUnavailable,proposals,model:answer.model,sources:ledger.map(({id,title})=>({id,title}))}));
+      const checked = prior ? [prior] : input.requests;
+      o.connected(answer.model);res.json(save('assistant',redact(reply),{draft,draftUnavailable,repeatOf:prior?.id,proposals,model:answer.model,sources:checked.map(({id,title})=>({id,title}))}));
     }catch(error){o.failed(error);res.status(503).json(save('assistant','The assistant couldn’t complete this response. Your message is saved. Check Connections or continue setting up your workspace.',{draft:null,error:'The assistant couldn’t complete the response. See Connections.'}));}
   });
   app.post('/api/proposals/:id/apply',o.auth,(req,res)=>{

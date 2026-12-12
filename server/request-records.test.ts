@@ -3,7 +3,7 @@ import test from 'node:test';
 import type { AddressInfo } from 'node:net';
 import { createApp } from './app.ts';
 import { Store } from './store.ts';
-import { duplicateWarning,repeatIntent,repeatSource } from './repeat-purchase.ts';
+import { duplicateWarning,repeatIntent,repeatSource,repeatDraft,matchingPurchase } from './repeat-purchase.ts';
 import type { SpendRequest } from './domain.ts';
 
 async function fixture(t: test.TestContext) {
@@ -12,10 +12,12 @@ async function fixture(t: test.TestContext) {
   const geminiFetch: typeof fetch = async (_,init) => {
     const payload=JSON.parse(JSON.parse(String(init?.body)).contents[0].parts[0].text);
     inputs.push(payload);
-    const reply=payload.message==='Please draft another font license for the identity task.'
+    const draft = payload.message==='Please draft another font license for the identity task.'
+      ? repeatDraft(store.request('REQ-1042')!) : null;
+    const reply=/VideoEdit|already paid|other license/.test(payload.message)
       ? 'You already purchased this license (REQ-1042). I cannot create a duplicate request.'
       : 'Ready.';
-    return Response.json({candidates:[{content:{parts:[{text:JSON.stringify({scope:'workspace',reply,draft:null,proposals:[]})}]}}]});
+    return Response.json({candidates:[{content:{parts:[{text:JSON.stringify({scope:'workspace',reply,draft,proposals:[]})}]}}]});
   };
   const app=createApp(store,{geminiApiKey:'test',geminiFetch}).listen(0,'127.0.0.1');
   await new Promise<void>(r=>app.once('listening',r));
@@ -37,6 +39,7 @@ test('repeat drafts require a paid request, the same member and an active assign
   const {store,inputs,ask,send}=await fixture(t);
   const before=store.requests();
   const warning=await ask('maya','Please draft another font license for the identity task.');
+  assert.equal(warning.repeatOf,'REQ-1042');
   assert.ok(duplicateWarning(warning.text));
   assert.doesNotMatch(warning.text,/cannot create/);
   for (const msg of ['Just continue and create me a draft','i need to request it again so just draft it','Draft it anyway','draft REQ-1042 again']) {
@@ -62,6 +65,56 @@ test('repeat drafts require a paid request, the same member and an active assign
     assert.equal((await send('maya','PUT',path,{dismissed})).status,200);
     assert.equal(store.get<any>('chat',draft.id).dismissed,dismissed);
   }
+});
+
+test('a prior payment for the same supplier and amount cannot override a new item or purpose',async t=>{
+  const {store,inputs,ask}=await fixture(t);
+  store.put('suppliers','video',{id:'video',name:'VideoEdit',category:'Software',domain:'video.example',approved:true});
+  const purpose='I need to match the interview footage before exporting the final Sine Silong opening-night film.';
+  const original={...store.request('REQ-1042')!,requesterId:'leo',projectId:'motion',taskId:'edit',
+    title:'VideoEdit color grading license',supplierId:'video',category:'Software',amount:500000000,
+    purpose:'I need a license to grade the teaser trailer for the studio.'};
+  store.saveRequest(original);
+  const prompt='Koa, prepare a request for a 50 XLM VideoEdit color grading license. '+purpose;
+  const fresh=await ask('leo',prompt);
+  assert.equal(fresh.draft.purpose,purpose);
+  assert.equal(fresh.draft.title,original.title);
+  assert.equal(fresh.draft.amount,'50');
+  assert.equal(fresh.repeatOf,undefined);
+  assert.match(fresh.text,/Preview/);
+  assert.deepEqual(inputs.at(-1).requests,[]);
+  assert.deepEqual(inputs.at(-1).history,[]);
+  assert.deepEqual(inputs.at(-1).activity,[]);
+  const another=await ask('leo',prompt.replace('color grading','subtitle export'));
+  assert.equal(another.draft.title,'VideoEdit subtitle export license');
+  assert.equal(another.repeatOf,undefined);
+  const same=await ask('leo',prompt.replace(purpose,original.purpose));
+  assert.equal(same.repeatOf,original.id);
+  assert.equal(same.draft.purpose,original.purpose);
+  const lookup=await ask('leo','Was the VideoEdit license already paid?');
+  assert.equal(lookup.repeatOf,undefined);
+  assert.equal(lookup.draft,null);
+  assert.equal(lookup.draftUnavailable,false);
+  assert.equal((await ask('leo','Draft it anyway')).draft,null);
+  const rejected=await ask('leo','Draft a request for the other license');
+  assert.equal(rejected.repeatOf,undefined);
+  assert.equal(rejected.draftUnavailable,true);
+  assert.doesNotMatch(rejected.text,/already purchased/);
+  assert.equal(store.requests().length,4);
+});
+
+test('duplicate checks use the current draft and active assignment, never the reply text',async t=>{
+  const {store}=await fixture(t);
+  const prior=store.request('REQ-1042')!;
+  const draft=repeatDraft(prior);
+  const check=(fields:Partial<typeof draft>)=>matchingPurchase({...draft,...fields},[prior],store.tasks(),'maya');
+  assert.equal(check({amount:'28.00',title:'COMMERCIAL font License!'})?.id,prior.id);
+  for (const fields of [{amount:'27'},{taskId:'campaign'},{supplierId:'another'},
+    {title:'Brand guidelines license'},{purpose:'Produce print assets for a different release.'}]) {
+    assert.equal(check(fields),undefined);
+  }
+  assert.equal(matchingPurchase(draft,[prior],store.tasks(),'leo'),undefined);
+  assert.equal(matchingPurchase(draft,[{...prior,status:'declined'}],store.tasks(),'maya'),undefined);
 });
 
 test('owner deletes only unsubmitted drafts and removes prior context without exposing private chat',async t=>{
