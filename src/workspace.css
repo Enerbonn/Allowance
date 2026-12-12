@@ -37,6 +37,31 @@
 .payment-details summary{cursor:pointer;width:fit-content}
 .payment-guide{margin:10px 0 4px;padding-inline-start:22px;line-height:1.6;max-width:72ch}
 .payment-guide li+li{margin-top:7px}
+.setup-help {
+  margin-block: 16px;
+  padding: 0 16px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.setup-help summary {
+  width: 100%;
+  padding-block: 12px;
+  font-weight: 650;
+  color: var(--ink);
+}
+.setup-help .payment-guide {
+  margin: 0 0 12px;
+  max-width: 76ch;
+}
+.setup-help .payment-guide li + li { margin-top: 12px; }
+.setup-help .payment-guide strong { display: block; }
+.setup-help a { text-decoration: underline; text-underline-offset: .15em; }
+.setup-help p { max-width: 76ch; padding-block-end: 12px; }
+.setup-help .payment-contract-address {
+  padding: 6px 10px;
+  background: var(--paper);
+  user-select: all;
+}
 .payment-contract-address{display:block;overflow-wrap:anywhere;margin-top:4px}
 .payment-subheading{margin:24px 0 8px}
 .payment-feedback p{overflow-wrap:anywhere}
