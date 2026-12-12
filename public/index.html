@@ -17,8 +17,8 @@
 <link rel="stylesheet" href="/story/marquee.css"><script src="/story/marquee.js" defer></script>
 <link rel="stylesheet" href="/story/chapters.css"><link rel="stylesheet" href="/story/world.css"><link rel="stylesheet" href="/story/shell.css"><script src="/story/world-land.js" defer></script><script src="/story/world.js" defer></script>
 <link rel="stylesheet" href="/story/policy.css"><link rel="stylesheet" href="/story/journey.css"><script src="/story/policy.js" defer></script>
-<link rel="stylesheet" href="/story/account.css">
-<script src="/story/account.js" defer></script>
+<link rel="stylesheet" href="/story/account-roles.css">
+<script src="/story/account-roles.js" defer></script>
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -67,12 +67,12 @@
 <img class="coin one" src="/story/assets/coin.webp" alt=""><img class="coin two" src="/story/assets/coin.webp" alt=""><img class="coin three" src="/story/assets/coin.webp" alt="">
 <div class="assembly"><div class="tilt">
 <button class="mascot buddy" type="button" aria-label="Give Koa a tap" title="Tap Koa for a wink"><img src="/story/assets/koa-3d.webp" fetchpriority="high" alt="Koa, a smiling gray koala with a turquoise headset"></button>
-<button class="flip" aria-pressed="false" aria-label="Flip budget card. 65 available, 20 reserved, 15 paid, in XLM."><span class="faces"><span class="bank front">
-<span class="bankHead"><span class="turnIcon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 9a8 8 0 0 1 14-3l2 3m0-6v6h-6M19 15a8 8 0 0 1-14 3l-2-3m0 6v-6h6"/></svg></span></span>
+<button class="flip" aria-pressed="false" aria-label="Flip KoaSpend budget card. 65 available, 20 reserved, 15 paid, in XLM."><span class="faces"><span class="bank front">
+<span class="bankHead"><span class="card-brand"><img src="/story/assets/logo.png" width="500" height="500" alt="" draggable="false">KoaSpend</span><span class="turnIcon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 9a8 8 0 0 1 14-3l2 3m0-6v6h-6M19 15a8 8 0 0 1-14 3l-2-3m0 6v-6h6"/></svg></span></span>
 <span class="balance"><strong>65</strong> XLM <span>available</span></span>
 <span class="meter"><i></i><i></i><i></i></span>
 <span class="legend"><span>Available <b>65</b></span><span>Reserved <b>20</b></span><span>Paid <b>15</b></span></span>
-</span><span class="bank back"><span class="bankHead"><span class="again">Flip back</span></span><span class="backRow">Project budget <b>100 XLM</b></span><span class="backRow">Design assets <b>20 reserved</b></span><span class="backRow">Research resource <b>15 paid</b></span></span></span></button></div></div>
+</span><span class="bank back"><span class="bankHead"><span class="card-brand"><img src="/story/assets/logo.png" width="500" height="500" alt="" draggable="false">KoaSpend</span><span class="again">Flip back</span></span><span class="backRow">Project budget <b>100 XLM</b></span><span class="backRow">Design assets <b>20 reserved</b></span><span class="backRow">Research resource <b>15 paid</b></span></span></span></button></div></div>
 </div></div>
 </section>
 <!-- MARQUEE SPEED is in pixels per second. Lower data-speed for slower movement. -->
@@ -212,6 +212,7 @@
         <span id="demo-route-label">Within limit</span>
         <div class="cycle-progress" aria-hidden="true"><i></i><i></i><i></i></div>
       </div>
+      <p class="demo-subtitle">See which requests Koa approves, sends to the owner for review, or blocks.</p>
     </div>
     <div class="demo-window" role="group" aria-label="Automatic spending simulation" aria-live="off">
       <ol class="demo-track" aria-label="Request progress">
@@ -348,45 +349,47 @@
   </div>
 </footer>
 <dialog id="account" aria-labelledby="accountTitle">
-  <div class="account-top">
-    <button type="button" id="chooseRole" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Choose a role</button>
-    <button type="button" aria-label="Close account dialog" id="closeAccount"><svg aria-hidden="true"><use href="#close"/></svg></button>
-  </div>
+  <button type="button" aria-label="Close account dialog" id="closeAccount"><svg aria-hidden="true"><use href="#close"/></svg></button>
   <div class="account-heading">
-    <h2 id="accountTitle" tabindex="-1">Choose a role</h2>
+    <h2 id="accountTitle" tabindex="-1" autofocus>Welcome!</h2>
     <img src="/story/assets/koa-3d.webp" alt="">
   </div>
   <div class="account-panel">
-    <div id="roleList">
-      <button type="button" data-role="owner"><img src="/story/assets/shield.webp" alt=""><span>Business owner<small>Set spending rules and review requests.</small></span></button>
-      <button type="button" data-role="member"><img src="/story/assets/draft.webp" alt=""><span>Team member<small>Request resources for a project.</small></span></button>
-    </div>
-    <div id="accountFields" hidden>
-      <div class="account-modes" role="group" aria-label="Account action">
-        <button type="button" id="loginMode" aria-pressed="true">Sign in</button>
-        <button type="button" id="signupMode" aria-pressed="false">Sign up</button>
-      </div>
+    <div id="accountFields">
+      <fieldset id="roleList">
+        <legend class="sr">Account role</legend>
+        <label>
+          <input type="radio" name="accountRole" value="owner" checked>
+          <span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2.5c3 2.1 5.5 2.9 8 3.5v6c0 4.9-3.4 7.8-8 9.5-4.6-1.7-8-4.6-8-9.5V6c2.5-.6 5-1.4 8-3.5Z"/><path d="m9 12 2 2 4-4.5"/></svg>Owner</span>
+        </label>
+        <label>
+          <input type="radio" name="accountRole" value="member">
+          <span><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="9" cy="7" r="3.5"/><path d="M2 20v-1.5C2 15.7 4.3 14 7 14h4c2.7 0 5 1.7 5 4.5V20m0-16.5a3.5 3.5 0 0 1 0 7m2 3.8c2.4.5 4 2 4 4.2V20"/></svg>Team member</span>
+        </label>
+      </fieldset>
       <p id="accountHelp">Enter your email and password.</p>
-      <form id="accountForm" method="post">
-        <label id="nameRow" hidden>Your name<input id="accountName" autocomplete="name" minlength="2" maxlength="80" disabled></label>
-        <label>Email<input type="email" id="accountEmail" autocomplete="username" maxlength="254" required autocapitalize="none" spellcheck="false"></label>
+      <form id="accountForm" method="dialog" autocomplete="off">
+        <label id="nameRow" hidden>Your name<input id="accountName" maxlength="80" disabled></label>
+        <label>Email<input type="email" id="accountEmail" required autocapitalize="none" spellcheck="false"></label>
         <div>
-          <label id="credentialLabel" for="accountPassword">Password</label>
+          <label for="accountPassword">Password</label>
           <div class="password-box">
-            <input id="accountPassword" type="password" required maxlength="128" autocomplete="current-password">
+            <input id="accountPassword" type="password" required autocomplete="off">
             <button type="button" id="showPassword" aria-label="Show password">
               <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M3 3l18 18"/></svg>
             </button>
           </div>
         </div>
-        <label id="tokenRow" hidden>Owner setup token<input id="setupToken" type="password" maxlength="128" autocomplete="off" disabled></label>
         <button class="account-primary" type="submit"><svg aria-hidden="true"><use href="#enter-account"/></svg><span>Sign in</span></button>
       </form>
-      <button type="button" class="account-link" id="migrateEmail" hidden>Add an email to an older owner account</button>
+      <button type="button" id="switchAccountMode">Create an owner account</button>
+      <small class="account-note">Demo only. Use sample details. Nothing is sent or saved.</small>
     </div>
-    <p id="accountFeedback" role="status" aria-live="polite" hidden></p>
-    <button type="button" class="account-link" id="retryAccount" hidden>Retry connection</button>
-    <button type="button" class="account-link" id="continueSession" hidden></button>
+    <div id="accountResult" hidden>
+      <img src="/story/assets/shield.webp" alt="">
+      <p id="accountMessage"></p>
+      <button class="account-primary" type="button">Done</button>
+    </div>
   </div>
 </dialog>
 </body></html>

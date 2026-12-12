@@ -349,7 +349,7 @@ const flip=$('.flip')
 flip.onclick=()=>{
   const back=flip.getAttribute('aria-pressed')!=='true'
   flip.setAttribute('aria-pressed',String(back))
-  flip.setAttribute('aria-label',back?'Flip back. Project budget, 100 XLM. Design assets, 20 reserved. Research resource, 15 paid.':'Flip budget card. 65 available, 20 reserved, 15 paid, in XLM.')
+  flip.setAttribute('aria-label',back?'Flip back. KoaSpend project budget, 100 XLM. Design assets, 20 reserved. Research resource, 15 paid.':'Flip KoaSpend budget card. 65 available, 20 reserved, 15 paid, in XLM.')
 }
 
 

@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0c223a">
+  <title>Sign in · KoaSpend</title>
+  <link rel="icon" href="/story/assets/logo.png">
+  <link rel="stylesheet" href="/story/account.css">
+  <script src="/story/account.js" defer></script>
+  <style>
+    :root { --ink: #0c223a; --blue: #3055d9; font-family: Arial, Helvetica, sans-serif; color: var(--ink); }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100svh; background: radial-gradient(ellipse at 75% 25%, #b5d8ff, transparent 55%), #edf5ff; }
+    .entry-brand { display: inline-flex; align-items: center; gap: .6rem; margin: 1.25rem 5%; color: inherit; font-size: 1.3rem; font-weight: bold; text-decoration: none; }
+    .entry-brand img { width: 40px; height: 40px; border-radius: 12px; }
+    button, input { font: inherit; color: inherit; }
+    button { border: 0; background: none; padding: 0; cursor: pointer; }
+    dialog { border: 0; }
+    svg { width: 1.2em; height: 1.2em; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  </style>
+</head>
+<body>
+<a href="/" class="entry-brand"><img src="/story/assets/logo.png" alt="">KoaSpend</a>
+<noscript><p>Enable JavaScript to sign in to your workspace.</p></noscript>
+<svg width="0" height="0" aria-hidden="true" style="position:absolute;width:0;height:0"><defs>
+  <symbol id="enter-account" viewBox="0 0 24 24"><path d="M14 4h5v16h-5M3 12h11m-5-5 5 5-5 5"/></symbol>
+  <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+</defs></svg>
+<dialog id="account" aria-labelledby="accountTitle">
+  <div class="account-top">
+    <button type="button" id="chooseRole" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Choose a role</button>
+    <button type="button" aria-label="Close account dialog" id="closeAccount"><svg aria-hidden="true"><use href="#close"/></svg></button>
+  </div>
+  <div class="account-heading">
+    <h2 id="accountTitle" tabindex="-1">Choose a role</h2>
+    <img src="/story/assets/koa-3d.webp" alt="">
+  </div>
+  <div class="account-panel">
+    <div id="roleList">
+      <button type="button" data-role="owner"><img src="/story/assets/shield.webp" alt=""><span>Business owner<small>Set spending rules and review requests.</small></span></button>
+      <button type="button" data-role="member"><img src="/story/assets/draft.webp" alt=""><span>Team member<small>Request resources for a project.</small></span></button>
+    </div>
+    <div id="accountFields" hidden>
+      <div class="account-modes" role="group" aria-label="Account action">
+        <button type="button" id="loginMode" aria-pressed="true">Sign in</button>
+        <button type="button" id="signupMode" aria-pressed="false">Sign up</button>
+      </div>
+      <p id="accountHelp">Enter your email and password.</p>
+      <form id="accountForm" method="post">
+        <label id="nameRow" hidden>Your name<input id="accountName" autocomplete="name" minlength="2" maxlength="80" disabled></label>
+        <label>Email<input type="email" id="accountEmail" autocomplete="username" maxlength="254" required autocapitalize="none" spellcheck="false"></label>
+        <div>
+          <label id="credentialLabel" for="accountPassword">Password</label>
+          <div class="password-box">
+            <input id="accountPassword" type="password" required maxlength="128" autocomplete="current-password">
+            <button type="button" id="showPassword" aria-label="Show password">
+              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M3 3l18 18"/></svg>
+            </button>
+          </div>
+        </div>
+        <label id="tokenRow" hidden>Owner setup token<input id="setupToken" type="password" maxlength="128" autocomplete="off" disabled></label>
+        <button class="account-primary" type="submit"><svg aria-hidden="true"><use href="#enter-account"/></svg><span>Sign in</span></button>
+      </form>
+      <button type="button" class="account-link" id="migrateEmail" hidden>Add an email to an older owner account</button>
+    </div>
+    <p id="accountFeedback" role="status" aria-live="polite" hidden></p>
+    <button type="button" class="account-link" id="retryAccount" hidden>Retry connection</button>
+    <button type="button" class="account-link" id="continueSession" hidden></button>
+  </div>
+</dialog>
+</body>
+</html>

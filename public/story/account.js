@@ -115,9 +115,6 @@
     void checkAccess()
   }
 
-  document.querySelectorAll('button[aria-controls="account"]').forEach(button => {
-    button.addEventListener('click', () => open())
-  })
   roles.querySelectorAll('[data-role]').forEach(button => {
     button.onclick = () => select(button.dataset.role)
   })
@@ -173,15 +170,8 @@
     checking = null
     pending?.abort()
     access = null
-    destination = '/workspace'
-    if (entry.searchParams.has('account')) {
-      for (const key of ['account', 'mode', 'next']) entry.searchParams.delete(key)
-      history.replaceState(history.state, '', entry.pathname + entry.search + entry.hash)
-    }
     form.reset()
-    if (!document.activeElement || document.activeElement === document.body) {
-      document.querySelector('.actions .sign-in')?.focus({preventScroll: true})
-    }
+    location.replace('/')
   })
   modal.onclick = event => {
     if (event.target !== modal || sending) return
@@ -190,21 +180,19 @@
         event.clientY < box.top || event.clientY > box.bottom) modal.close()
   }
   window.addEventListener('pageshow', event => {
-    if (event.persisted) { sending = false; if (modal.open) modal.close() }
+    if (event.persisted) {
+      sending = false
+      select(null)
+      void checkAccess()
+    }
   })
 
   const entry = new URL(location.href)
-  if (/^\/login\/?$/.test(entry.pathname) || entry.searchParams.has('account')) {
-    const initialMode = entry.searchParams.get('account') === 'signup' || entry.searchParams.get('mode') === 'signup' ? 'signup' : 'signin'
-    let target
-    try { target = new URL(entry.searchParams.get('next') || '/workspace', location.origin) } catch { /* Use overview for an invalid link. */ }
-    if (target?.origin === location.origin && /^\/(workspace|requests|projects|assistant|team|activity|spending-policy|saved-notes|connections)(\/|$)/.test(target.pathname)) {
-      destination = target.pathname + target.search + target.hash
-    }
-    entry.pathname = '/'
-    entry.searchParams.set('account', initialMode)
-    entry.searchParams.delete('mode')
-    history.replaceState(history.state, '', entry.pathname + entry.search + entry.hash)
-    open(initialMode)
+  const initialMode = entry.searchParams.get('account') === 'signup' || entry.searchParams.get('mode') === 'signup' ? 'signup' : 'signin'
+  let target
+  try { target = new URL(entry.searchParams.get('next') || '/workspace', location.origin) } catch { /* Use overview for an invalid link. */ }
+  if (target?.origin === location.origin && /^\/(workspace|requests|projects|assistant|team|activity|spending-policy|saved-notes|connections)(\/|$)/.test(target.pathname)) {
+    destination = target.pathname + target.search + target.hash
   }
+  open(initialMode)
 })()

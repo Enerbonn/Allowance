@@ -45,3 +45,23 @@
   .hero-actions .btn { padding-inline: 12px; font-size: .9rem }
 }
 @media(max-height:600px){dialog{padding:15px 22px}dialog h2{font-size:1.55rem;margin:5px 0 12px}dialog form input{margin-bottom:9px;padding:9px}}
+
+/* Keep the logo aligned to the balance on either face of the card. */
+.card-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: .28em;
+  color: #fff;
+  font-size: 3.8cqw;
+  font-weight: 750;
+  letter-spacing: -.052em;
+  line-height: 1;
+}
+.card-brand img {
+  width: 1.85em;
+  height: 1.85em;
+  margin: -.425em 0 -.425em -.14em;
+}
+@media (max-width:800px) {
+  .card-brand { font-size: 4.5cqw }
+}
