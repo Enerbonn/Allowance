@@ -5,8 +5,8 @@ import react from '@vitejs/plugin-react';
 function servePages(server: ViteDevServer | PreviewServer) {
   server.middlewares.use((req, _res, next) => {
     const path = req.url?.split('?')[0] ?? '';
-    if (path === '/') req.url = '/index.html';
-    if (/^\/(login|workspace|assistant|team|spending-policy|activity|saved-notes|connections|projects|requests)(\/|$)/.test(path)) {
+    if (path === '/' || /^\/login\/?$/.test(path)) req.url = '/index.html';
+    if (/^\/(workspace|assistant|team|spending-policy|activity|saved-notes|connections|projects|requests)(\/|$)/.test(path)) {
       req.url = '/app.html';
     }
     next();

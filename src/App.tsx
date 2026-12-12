@@ -9,8 +9,8 @@ import '@fontsource-variable/manrope';
 import './style.css';
 import './responsive-fixes.css';
 import './koaspend.css';
-import { Brand, AuthBrandingPanel } from './Brand';
-import {SignIn,TeamConsole,ProposalCard} from './Workspace';
+import { Brand } from './Brand';
+import {TeamConsole,ProposalCard} from './Workspace';
 import {TestnetPanel, getTestnetStatus, type TestnetStatus, type PaymentStep} from './Testnet';
 import {OwnerSetup, type SetupAction} from './OwnerSetup';
 import { pagePath, projectRequestsPath, readRoute, requestPath, type Page } from './routes';
@@ -44,7 +44,6 @@ const primaryNav = [
 ] as const;
 
 function App() {
-  const [signInRole,setSignInRole] = useState<'owner'|'member'>('owner');
   const [data, setData] = useState<Data | null>(null);
   const activeRole = useRef<Person['role'] | null>(null);
   const [route, setRoute] = useState(() => readRoute(window.location.pathname, window.location.search));
@@ -77,13 +76,6 @@ function App() {
       } else setError((e as Error).message);
     }
   }
-  async function enter(role: Person['role']) {
-    const next = await api<Data>('/bootstrap');
-    if (next.person.role !== role) throw new Error('That session belongs to a different role. Sign in with your private code.');
-    activeRole.current = role;
-    setData(next);
-    setError('');
-  }
   useEffect(() => {
     let active = true;
     const controller = new AbortController();
@@ -97,10 +89,13 @@ function App() {
     return () => {active=false;controller.abort();window.clearTimeout(timer);};
   }, [startupAttempt]);
   useEffect(() => {
-    if (data && /^\/login\/?$/.test(window.location.pathname)) {
-      window.history.replaceState(null, '', pagePath('Overview'));
-    }
-  }, [data]);
+    if (data || startupState !== 'ready') return;
+    const target = new URL('/', window.location.origin);
+    target.searchParams.set('account', 'signin');
+    const current = window.location.pathname + window.location.search;
+    if (current !== '/workspace') target.searchParams.set('next', current + window.location.hash);
+    window.location.replace(target.href);
+  }, [data, startupState]);
   useEffect(() => {
     if (!memberRouteDenied) return;
     window.history.replaceState(null, '', pagePath('Overview'));
@@ -200,11 +195,10 @@ function App() {
 
 
 
-  if (!data) return <div className="welcome">
-    <AuthBrandingPanel role={signInRole}/>
-    <main className="welcome-form" id="main"><SignIn ready={enter} connection={startupState} role={signInRole} setRole={setSignInRole}/></main>
+  if (!data) return <main className="workspace-opening" id="main">
+    <p>{startupState === 'error' ? 'Your workspace could not be opened.' : 'Opening your workspace…'}</p>
     <ConnectionNotice state={startupState} retry={()=>setStartupAttempt(value=>value+1)}/>
-  </div>;
+  </main>;
 
   function renderNavItem({ name, icon: Icon }: typeof primaryNav[number] | typeof workspaceNav[number] | typeof connectionsNav) {
     return <button key={name} aria-current={page === name ? 'page' : undefined} className={page === name ? 'active' : ''} onClick={() => navigate(name)}>
@@ -291,7 +285,7 @@ function App() {
     </main>{request && ['Overview', 'Requests'].includes(page) && <RequestDetail data={data} request={request} busy={busy} close={() => go(project ? projectRequestsPath(project.id) : pagePath('Requests'), true)} action={(a, note) => run('decision', () => api(`/requests/${request.id}/${request.mode==='testnet'&&a==='approve'?'testnet':'decision'}`, { method: 'POST', body: JSON.stringify({ action: a, note }) }), a === 'approve' ? (request.mode==='testnet'?'Testnet operation updated. Check settlement status.':'Testnet payments use the authorized wallet.') : 'Request declined.')} retry={() => run('review', () => api(`/requests/${request.id}/review`, { method: 'POST' }))} cancel={() => run('cancel', () => api(`/requests/${request.id}/cancel`, { method: 'POST' }), 'Request cancelled.')}/>}</div></div>
     {toast && <div className="toast" role="status"><CheckCircle2 size={18}/>{toast}<button aria-label="Dismiss notification" onClick={() => setToast('')}><X size={15}/></button></div>}
     {modal && ['people','projects','tasks','suppliers'].includes(modal) && <SetupRecord kind={modal} data={data} close={() => setModal(null)} saved={async () => { await load(); setModal(null); setToast('Workspace updated.'); }}/>}
-    {modal === 'identity' && <Modal title="Your verified session" subtitle="Sign out here to switch accounts." onClose={()=>setModal(null)}><p>Signed in as <strong>{data.person.name}</strong> · {data.person.title}</p><p>Sign-in email: {data.person.email}</p><button className="secondary-btn" onClick={async()=>{await api('/session',{method:'DELETE'});activeRole.current=null;setData(null);setModal(null);go('/login', true);}}>Sign out to use another account</button></Modal>}
+    {modal === 'identity' && <Modal title="Your verified session" subtitle="Sign out here to switch accounts." onClose={()=>setModal(null)}><p>Signed in as <strong>{data.person.name}</strong> · {data.person.title}</p><p>Sign-in email: {data.person.email}</p><button className="secondary-btn" onClick={async()=>{try { await api('/session',{method:'DELETE'}); window.location.replace('/?account=signin'); } catch (e) { setError((e as Error).message); setModal(null); }}}>Sign out to use another account</button></Modal>}
     {modal === 'new' && <NewRequest data={data} initial={draft} close={() => { setDraft(null); setModal(null); }} created={async id => { setModal(null); setSearch(''); setFilter('all'); await load(); showRequest(id); setToast('Request saved. We’re checking the details.'); }}/ >}
     {modal === 'help' && <Modal title="How spending works" onClose={()=>setModal(null)}>
       <ol className="spending-guide">

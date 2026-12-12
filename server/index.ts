@@ -39,6 +39,7 @@ await persistence?.checkpoint();
 if (hostedOrigin) {
   app.get('/', (_req, res) => res.type('text/plain').send('Allowance API'));
 } else if (process.argv.includes('--production')) {
+  app.get('/login', (_req, res) => res.sendFile(resolve('dist/index.html')));
   app.use(express.static(resolve('dist')));
   app.use((_req, res) => res.sendFile(resolve('dist/app.html')));
 } else {

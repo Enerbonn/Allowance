@@ -521,3 +521,5 @@
     text-align: left;
   }
 }
+
+.workspace-opening { min-height: 100dvh; display: grid; place-content: center; color: #17375c; background: #eef4fc; }

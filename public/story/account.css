@@ -76,17 +76,19 @@ body:has(#account[open]) { overflow: hidden }
   margin-top: 3px;
 }
 #account .account-primary:hover { background: #2445c0 }
-#account .account-note { margin-top: 13px; text-align: center; font-size: 12px; color: #52647c }
+#account .account-link { margin: 8px auto 0; color: #254ca0; text-decoration: underline; text-underline-offset: 3px }
+#account #accountFeedback { margin: 14px 0 0; font-size: 14px }
+#account .account-error { padding: 10px 12px; border-radius: 10px; background: #fff0ef; color: #832923 }
+#account button:disabled { cursor: wait; opacity: .7 }
+#account button:focus-visible { outline: 3px solid #8eb8ff; outline-offset: 2px }
 #account #roleList button {
   text-align: left; justify-content: flex-start; gap: 14px; width: 100%;
   border-radius: 15px; padding: 15px 10px; background: #eef5ff; font-size: 18px;
 }
 #roleList button + button { margin-top: 12px }
 #account #roleList button:hover { background: #dceaff }
-#roleList small { font-size: 14px; font-weight: 400; margin-top: 4px }
+#roleList small { display: block; font-size: 14px; font-weight: 400; margin-top: 4px }
 #roleList img { width: 17% }
-#accountResult { text-align: center }
-#accountResult img { margin: auto; width: 80px }
 @media(max-width: 540px) {
   #account { padding: 12px 14px 14px; border-radius: 23px }
   .account-panel { padding: 16px }

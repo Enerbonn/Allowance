@@ -349,45 +349,44 @@
 </footer>
 <dialog id="account" aria-labelledby="accountTitle">
   <div class="account-top">
-    <button type="button" id="chooseRole"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Choose a role</button>
+    <button type="button" id="chooseRole" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Choose a role</button>
     <button type="button" aria-label="Close account dialog" id="closeAccount"><svg aria-hidden="true"><use href="#close"/></svg></button>
   </div>
   <div class="account-heading">
-    <h2 id="accountTitle" tabindex="-1">Sign in as business owner</h2>
+    <h2 id="accountTitle" tabindex="-1">Choose a role</h2>
     <img src="/story/assets/koa-3d.webp" alt="">
   </div>
   <div class="account-panel">
-    <div id="roleList" hidden>
+    <div id="roleList">
       <button type="button" data-role="owner"><img src="/story/assets/shield.webp" alt=""><span>Business owner<small>Set spending rules and review requests.</small></span></button>
       <button type="button" data-role="member"><img src="/story/assets/draft.webp" alt=""><span>Team member<small>Request resources for a project.</small></span></button>
     </div>
-    <div id="accountFields">
+    <div id="accountFields" hidden>
       <div class="account-modes" role="group" aria-label="Account action">
         <button type="button" id="loginMode" aria-pressed="true">Sign in</button>
         <button type="button" id="signupMode" aria-pressed="false">Sign up</button>
       </div>
       <p id="accountHelp">Enter your email and password.</p>
-      <form id="accountForm" method="dialog" autocomplete="off">
-        <label id="nameRow" hidden>Your name<input id="accountName" maxlength="80" disabled></label>
-        <label>Email<input type="email" id="accountEmail" required autocapitalize="none" spellcheck="false"></label>
+      <form id="accountForm" method="post">
+        <label id="nameRow" hidden>Your name<input id="accountName" autocomplete="name" minlength="2" maxlength="80" disabled></label>
+        <label>Email<input type="email" id="accountEmail" autocomplete="username" maxlength="254" required autocapitalize="none" spellcheck="false"></label>
         <div>
-          <label for="accountPassword">Password</label>
+          <label id="credentialLabel" for="accountPassword">Password</label>
           <div class="password-box">
-            <input id="accountPassword" type="password" required autocomplete="off">
+            <input id="accountPassword" type="password" required maxlength="128" autocomplete="current-password">
             <button type="button" id="showPassword" aria-label="Show password">
               <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M3 3l18 18"/></svg>
             </button>
           </div>
         </div>
+        <label id="tokenRow" hidden>Owner setup token<input id="setupToken" type="password" maxlength="128" autocomplete="off" disabled></label>
         <button class="account-primary" type="submit"><svg aria-hidden="true"><use href="#enter-account"/></svg><span>Sign in</span></button>
       </form>
-      <small class="account-note">Demo only. Use sample details. Nothing is sent or saved.</small>
+      <button type="button" class="account-link" id="migrateEmail" hidden>Add an email to an older owner account</button>
     </div>
-    <div id="accountResult" hidden>
-      <img src="/story/assets/shield.webp" alt="">
-      <p id="accountMessage"></p>
-      <button class="account-primary" type="button">Done</button>
-    </div>
+    <p id="accountFeedback" role="status" aria-live="polite" hidden></p>
+    <button type="button" class="account-link" id="retryAccount" hidden>Retry connection</button>
+    <button type="button" class="account-link" id="continueSession" hidden></button>
   </div>
 </dialog>
 </body></html>
