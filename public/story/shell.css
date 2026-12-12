@@ -10,6 +10,7 @@ header.floating{position:fixed;inset:0 0 auto;height:var(--head);padding:15px 0;
 .footer-invite{overflow:hidden;background:radial-gradient(ellipse at 75% 100%,#b3caff,transparent 61%),linear-gradient(114deg,#edf5ff,#dbe7ff);color:#0c223a}
 .invite-inner{display:flex;align-items:center;justify-content:space-between;min-height:260px;gap:25px}
 .invite-inner>div:first-child{padding:58px 0}
+.invite-inner .btn { width: fit-content; max-width: 100% }
 .invite-inner h2{font-size:clamp(2.25rem,4.1vw,4.35rem);margin:0 0 26px}
 .farewell{align-self:end;position:relative;width:min(35%,350px);margin:0 7% -5px 0}
 .footer-koa{width:100%;height:auto;position:relative;z-index:1}
