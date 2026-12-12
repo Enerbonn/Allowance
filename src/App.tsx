@@ -277,7 +277,7 @@ function App() {
       </>}
       {page === 'Requests' && <>{projectId && !project ? <p role="status">Project unavailable.</p> : selected && !request ? <p role="status">Request unavailable.</p> : null}<div className="page-heading"><div><h1>{project ? project.name + ' requests' : 'Requests'}</h1><p>{owner ? 'Review team purchases and track payments.' : 'Track your requests from submission to payment.'}</p></div>{owner && <ManageDrafts data={data} refresh={load}/>}{!owner && <button className="primary-btn" onClick={() => { setDraft(null); setModal('new'); }}><Plus size={17}/>New request</button>}</div><div className="filter-bar"><div className="tabs" role="group" aria-label="Request status">{[['all', 'All requests'], ['needs_review', 'Needs review'], ['paid', 'Completed'], ['blocked', 'Blocked'], ['declined','Declined'], ['authorized','Payment pending']].map(([id, label]) => <button key={id} aria-pressed={filter===id} className={filter === id ? 'active' : ''} onClick={() => setFilter(id)}>{label}{id === 'needs_review' && <span>{reviewCount}</span>}</button>)}</div><select aria-label="Filter by project" value={projectFilter} onChange={e => e.target.value ? showProject(e.target.value) : navigate('Requests')}><option value="">All projects</option>{data.projects.map(p => <option value={p.id} key={p.id}>{p.name}</option>)}</select></div><RequestTable data={data} requests={data.requests.filter(r => (filter === 'all' || r.status === filter) && (!projectFilter || r.projectId === projectFilter) && `${r.title} ${r.id} ${r.purpose}`.toLowerCase().includes(search.toLowerCase()))} selected={selected} onSelect={id => showRequest(id, project?.id)}/>{!projectId && <RetainedReceipts data={data}/>}</>}
       {page === 'Assistant' && <AssistantPage data={data} title={assistantTitle} onDraft={d => { setDraft(d); setModal('new'); }} refresh={load} openSetup={openSetup} onHelp={() => setModal('help')} onRequest={id => { setSearch(''); setFilter('all'); showRequest(id); }}/> }
-      {page === 'Projects' && <><div className="page-heading"><div><h1>Projects</h1><p>{owner ? 'Manage project budgets and assign work.' : 'Find your assignments and related purchases.'}</p></div>{owner && <button className="primary-btn" onClick={() => setModal('projects')}><Plus size={16}/>New project</button>}</div><div className="project-grid large">{!data.projects.length && <p className="empty-state">{owner ? 'Create your first project to allocate a budget.' : 'Your projects appear when your owner assigns work.'}</p>}{data.projects.map((p, i) => <ProjectCard key={p.id} p={p} i={i} tasks={data.tasks.filter(t=>t.active && t.projectId===p.id).length} limit={data.policy.projectLimit} onClick={() => showProject(p.id)}/>)}</div><div className="section-head"><h2>Assigned work</h2>{owner && <button className="secondary-btn" onClick={() => setModal(taskSetup)}><Plus size={14}/>{taskSetup==='projects' ? 'Create a project first' : taskSetup==='people' ? 'Add a member first' : 'Assign task'}</button>}</div><div className="surface-list assigned-work">{!data.tasks.length && <p className="empty-state">{owner ? 'Assign a task so a member can request a purchase.' : 'Ask your owner to assign your first task.'}</p>}{data.tasks.map(t => <div className="task-row" key={t.id}><span className="task-mark"><FolderOpen size={19}/></span><span><strong>{t.title}</strong><p>{t.description}</p><small>{data.projects.find(p => p.id === t.projectId)?.name}</small></span><small className="task-assignee">{data.people.find(p => p.id === t.assigneeId)?.name}</small></div>)}</div></>}
+      {page === 'Projects' && <><div className="page-heading"><div><h1>Projects</h1><p>{owner ? 'Manage project budgets and assign work.' : 'Find your assignments and related purchases.'}</p></div>{owner && <button className="primary-btn" onClick={() => setModal('projects')}><Plus size={16}/>New project</button>}</div><div className="project-grid large">{!data.projects.length && <p className="empty-state">{owner ? 'Create your first project to allocate a budget.' : 'Your projects appear when your owner assigns work.'}</p>}{data.projects.map((p, i) => <ProjectCard key={p.id} p={p} i={i} data={data} onClick={() => showProject(p.id)} saved={async()=>{await load();setToast('Project updated.');}}/>)}</div><div className="section-head"><h2>Assigned work</h2>{owner && <button className="secondary-btn" onClick={() => setModal(taskSetup)}><Plus size={14}/>{taskSetup==='projects' ? 'Create a project first' : taskSetup==='people' ? 'Add a member first' : 'Assign task'}</button>}</div><div className="surface-list assigned-work">{!data.tasks.length && <p className="empty-state">{owner ? 'Assign a task so a member can request a purchase.' : 'Ask your owner to assign your first task.'}</p>}{data.tasks.map(t => <div className="task-row" key={t.id}><span className="task-mark"><FolderOpen size={19}/></span><span><strong>{t.title}</strong><p>{t.description}</p><small>{data.projects.find(p => p.id === t.projectId)?.name}</small></span><small className="task-assignee">{data.people.find(p => p.id === t.assigneeId)?.name}</small></div>)}</div></>}
       {page === 'Team' && <TeamConsole data={data} refresh={load} add={()=>setModal('people')} ask={text=>{sessionStorage.setItem('assistant-prefill',text);navigate('Assistant');}}/>}
       {page === 'Spending policy' && <PolicyPage data={data} busy={busy} addSupplier={() => setModal('suppliers')} approveSupplier={id => run('supplier', () => api('/suppliers/' + encodeURIComponent(id) + '/approve', { method: 'POST' }), 'Supplier approved.')} saveQuoteHosts={(id,hosts)=>run('supplier',()=>api('/suppliers/'+encodeURIComponent(id)+'/quote-websites',{method:'PUT',body:JSON.stringify({hosts})}),'Quote websites saved.')} save={p => run('policy', () => api('/policy', { method: 'PUT', body: JSON.stringify(p) }), 'Spending policy saved. New decisions use these rules.')}/>}
       {page === 'Activity' && <><div className="page-heading"><div><h1>Activity</h1><p>Requests, decisions, and payments in one timeline.</p></div>{owner && <a className="secondary-btn" href="/api/export" download><ArrowDownToLine size={15}/>Export expenses</a>}</div><ActivityList data={data} onSelect={id => { setSearch(''); setFilter('all'); showRequest(id); }}/></>}
@@ -378,7 +378,92 @@ function SpendingMonitor({data,openEscrow}:{data:Data;openEscrow:()=>void}) {
 function RequestTable({ data, requests, selected, onSelect }: { data: Data; requests: RequestItem[]; selected?: string; onSelect: (id: string) => void }) {
   return <div className="request-table"><div className="table-head"><span>Request / team member</span><span>Amount</span><span>Status</span><span/></div>{requests.length ? requests.map(r => <button key={r.id} className={`request-row ${selected === r.id ? 'selected' : ''}`} onClick={() => onSelect(r.id)}><span className="request-name"><span className={`request-icon ${r.category === 'Software' ? 'software' : ''}`}>{r.category === 'Software' ? <Command size={17}/> : r.category === 'Equipment' ? <CreditCard size={17}/> : <Layers3 size={17}/>}</span><span><strong>{r.title}</strong><small>{data.people.find(p => p.id === r.requesterId)?.name || 'Team member'}<span> / </span>{data.projects.find(p => p.id === r.projectId)?.name}</small></span></span><span className="table-amount">{amount(r.amount)}<small>XLM</small></span><Badge status={r.status} mode={r.mode}/><ChevronRight className="row-chevron" size={15}/></button>) : <div className="empty-state"><FileText size={30}/><h3>{data.requests.length ? 'No matching requests' : 'No requests yet'}</h3><p>{data.requests.length ? 'Try a different project, status or search.' : data.person.role === 'owner' ? 'Purchases appear here when a team member submits a request.' : 'Use New request to ask for something for your assigned work.'}</p></div>}</div>;
 }
-function ProjectCard({ p, i, limit, tasks, onClick }: { p: Project & { committed: number }; i: number; limit: number; tasks:number; onClick: () => void }) { const cap = Math.min(p.budget, limit); return <button className={`project-card project-${i}`} onClick={onClick}><div className="project-card-top"><span className="project-monogram">{i % 2 === 0 ? <FolderOpen size={21}/> : <Layers3 size={21}/>}</span><ArrowUpRight size={17}/></div><h3>{p.name}</h3><small className="project-assignments">{tasks} active {tasks===1?'assignment':'assignments'}</small><p>{p.description}</p><div className="project-budget"><strong>{amount(Math.max(0, cap - p.committed))} <small>XLM left</small></strong><span>{amount(p.committed)} committed</span></div><div className="progress"><span style={{ width: `${Math.min(100, p.committed / Math.max(1, cap) * 100)}%` }}/></div><span className="project-route">View requests <ArrowRight size={13}/></span></button>; }
+type BudgetProject = Data['projects'][number];
+
+function ProjectCard({ p, i, data, onClick, saved }: {
+  p: BudgetProject; i:number; data:Data; onClick:()=>void; saved:()=>Promise<void>;
+}) {
+  const [editing,setEditing]=useState(false);
+  const tasks = data.tasks.filter(t=>t.active && t.projectId===p.id);
+  const cap = Math.min(p.budget,data.policy.projectLimit);
+  const canEdit = data.person.role==='owner' && p.active;
+  return <>
+    <article className={`project-card project-${i}`}>
+      <div className="project-card-top"><span className="project-monogram">{i % 2 === 0 ? <FolderOpen size={21}/> : <Layers3 size={21}/>}</span><ArrowUpRight size={17}/></div>
+      <h3>{p.name}</h3>
+      <small className="project-assignments">{tasks.length} active {tasks.length===1?'assignment':'assignments'}</small>
+      <p>{p.description}</p>
+      <div className="project-budget"><strong>{amount(Math.max(0, cap - p.committed))} <small>XLM left</small></strong>
+        <span>{amount(p.committed)} of {amount(cap)} XLM committed</span>
+      </div>
+      <div className="progress"><span style={{width:Math.min(100,p.committed/Math.max(1,cap)*100)+'%'}}/></div>
+      <div className="project-links">
+        <button className="project-route" type="button" onClick={onClick} aria-label={'View requests for '+p.name}>View requests <ArrowRight size={14}/></button>
+        {canEdit && <button className="project-edit" type="button" onClick={()=>setEditing(true)}><Settings size={15}/>Edit team or budget</button>}
+      </div>
+    </article>
+    {editing && canEdit && <EditProject project={p} tasks={tasks} data={data} close={()=>setEditing(false)} saved={saved}/>}
+  </>;
+}
+
+function EditProject({project,tasks,data,close,saved}:{
+  project:BudgetProject; tasks:Task[]; data:Data; close:()=>void; saved:()=>Promise<void>;
+}) {
+  const [initial]=useState(project.budget);
+  const [budget,setBudget]=useState(String(initial/1e7));
+  const [changes,setChanges]=useState<Record<string,{previous:string;assigneeId:string}>>({});
+  const [busy,setBusy]=useState(false);
+  const [error,setError]=useState('');
+  const members=data.people.filter(person=>person.active && person.role==='member');
+  const open=new Set(data.requests.filter(r=>['analyzing','needs_review','blocked','authorized'].includes(r.status)).map(r=>r.taskId));
+  const total=Math.round(Number(budget)*1e7);
+  const limit=data.policy.projectLimit;
+  const assignments=Object.entries(changes).filter(([,v])=>v.previous!==v.assigneeId)
+    .map(([taskId,values])=>({taskId,...values}));
+  const invalid=project.budget!==initial ? 'The budget changed. Reopen this project for the latest total.'
+    : !/^\d{1,6}(\.\d{1,7})?$/.test(budget) || total<=0 ? 'Enter a positive XLM amount with up to seven decimal places.'
+    : total!==initial && total<project.committed ? 'The budget must cover '+amount(project.committed)+' XLM already paid or reserved.'
+    : total!==initial && total>limit ? 'Above the '+amount(limit)+' XLM project maximum. Update Spending policy first.'
+    : assignments.some(a=>open.has(a.taskId)) ? 'Resolve open requests before reassigning work.' : '';
+  async function submit(e:React.FormEvent) {
+    e.preventDefault();
+    if (busy || invalid || (total===initial && !assignments.length)) return;
+    setBusy(true);setError('');
+    try {
+      await api('/projects/'+encodeURIComponent(project.id),{method:'PUT',body:JSON.stringify({expectedBudget:initial,budget,assignments})});
+      await saved();close();
+    } catch(e) {setError((e as Error).message);setBusy(false);}
+  }
+  return <Modal title="Edit team or budget" subtitle={project.name} onClose={()=>{if(!busy)close();}}>
+    <form className="request-form project-editor" onSubmit={submit}>
+      <label>Project budget (XLM)
+        <input inputMode="decimal" required value={budget} onChange={e=>{setBudget(e.target.value);setError('');}} aria-describedby="project-budget-help"/>
+        <small id="project-budget-help">Enter the new total. The project limit is {amount(limit)} XLM.</small>
+      </label>
+      <div className="budget-preview" aria-live="polite">
+        <span>Paid or reserved<strong>{amount(project.committed)} XLM</strong></span>
+        <span>Available after saving<strong>{invalid ? '—' : amount(Math.max(0,Math.min(total,limit)-project.committed))+' XLM'}</strong></span>
+      </div>
+      {invalid && <p className="form-error" role="alert">{invalid}</p>}
+      {tasks.length>0 && <details className="form-disclosure project-assignments-edit">
+        <summary>Team assignments ({tasks.length})</summary>
+        {tasks.map(t=><label key={t.id}>{t.title}
+          <select disabled={busy||open.has(t.id)} value={changes[t.id]?.assigneeId??t.assigneeId}
+            onChange={e=>{setChanges({...changes,[t.id]:{previous:changes[t.id]?.previous??t.assigneeId,assigneeId:e.target.value}});setError('');}}>
+            {!members.some(m=>m.id===t.assigneeId) && <option value={t.assigneeId} disabled>Inactive member</option>}
+            {members.map(m=><option key={m.id} value={m.id}>{m.name}</option>)}
+          </select>
+          {open.has(t.id) && <small>Resolve open requests before reassigning this task.</small>}
+        </label>)}
+      </details>}
+      {error && <p className="form-error" role="alert">{error}</p>}
+      <div className="modal-footer">
+        <button type="button" className="secondary-btn" disabled={busy} onClick={close}>Cancel</button>
+        <button className="primary-btn" disabled={busy||!!invalid||(total===initial&&!assignments.length)}>{busy?'Saving…':'Save changes'}</button>
+      </div>
+    </form>
+  </Modal>;
+}
 
 function RequestDetail({ data, request: r, busy, close, action, retry, cancel, refresh }: { refresh: () => Promise<void>; data: Data; request: RequestItem; busy: string; close: () => void; action: (a: string, note: string) => Promise<void>; retry: () => Promise<void>; cancel: () => Promise<void> }) {
   const [note, setNote] = useState(''); const [tab, setTab] = useState('Details');

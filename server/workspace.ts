@@ -63,6 +63,52 @@ export function validOwnerSetupToken(token?: string) {
 
 export function installWorkspace(app:Express,store:Store,o:{auth:RequestHandler;owner:RequestHandler;sessionPerson:(req:Request)=>Person|undefined;callAI:(body:Record<string,unknown>)=>Promise<any>;connected:(model?:string)=>void;failed:(error:unknown)=>void;testnet:ReturnType<typeof installTestnet>;publicSignup?:boolean}) {
   installRecordControls(app, store, o.auth, o.owner);
+  app.put('/api/projects/:id',o.auth,o.owner,(req,res)=>{
+    const project = store.projects().find(item=>item.id===req.params.id && item.active);
+    if (!project) return res.status(404).json({error:'Active project not found.'});
+    const input = z.object({
+      expectedBudget:z.number().int().positive(),
+      budget:z.string().trim(),
+      assignments:z.array(z.object({taskId:z.string(),previous:z.string(),assigneeId:z.string()}).strict()).default([]),
+    }).strict().parse(req.body);
+    if (input.expectedBudget !== project.budget) return res.status(409).json({error:'The budget changed. Reopen this project to see the latest total.'});
+    const budget=units(input.budget);
+    const committed=store.committed(project.id);
+    const limit=store.policy().projectLimit;
+    if (budget !== project.budget && budget < committed) return res.status(400).json({error:'At least '+money(committed)+' XLM is already paid or reserved.'});
+    if (budget !== project.budget && budget > limit) return res.status(400).json({error:'The project maximum is '+money(limit)+' XLM. Change it in Spending policy first.'});
+    const seen=new Set<string>();
+    const tasks=store.tasks(), people=store.people();
+    const open=new Set(store.requests().filter(r=>['analyzing','needs_review','blocked','authorized'].includes(r.status)).map(r=>r.taskId));
+    const updates=input.assignments.map(change=>{
+      const task=tasks.find(t=>t.id===change.taskId && t.projectId===project.id && t.active);
+      if (!task || seen.has(task.id)) throw new Error('Choose each active project task only once.');
+      seen.add(task.id);
+      if (task.assigneeId!==change.previous) throw new Error('The assignment changed. Reopen this project before editing.');
+      if (open.has(task.id)) throw new Error('Resolve open requests before reassigning this task.');
+      const member=people.find(p=>p.id===change.assigneeId && p.active && p.role==='member');
+      if (!member) throw new Error('Choose an active team member.');
+      return {task,member};
+    });
+    const actor=res.locals.person.name;
+    store.db.exec('BEGIN IMMEDIATE');
+    try {
+      if (budget !== project.budget) {
+        store.put('projects',project.id,{...project,budget});
+        store.event('Project budget updated',project.name+' changed from '+money(project.budget)+' to '+money(budget)+' XLM.',actor,null,'policy');
+      }
+      for (const {task,member} of updates) {
+        if (task.assigneeId===member.id) continue;
+        store.put('tasks',task.id,{...task,assigneeId:member.id});
+        store.event('Project task reassigned',project.name+' · '+task.title+' assigned to '+member.name+'.',actor,null,'task');
+      }
+      store.db.exec('COMMIT');
+    } catch (error) {
+      store.db.exec('ROLLBACK');
+      throw error;
+    }
+    res.json({budget,committed});
+  });
   // One-time migration removes the old identity-only demo sessions.
   if (!store.setting('access-v2')) {store.db.prepare('DELETE FROM sessions').run();store.setSetting('access-v2','enabled');}
   const workspaceOwner=store.get<Person>('people','owner');if(workspaceOwner?.title==='Studio owner'){workspaceOwner.title='Workspace owner';store.put('people','owner',workspaceOwner);}

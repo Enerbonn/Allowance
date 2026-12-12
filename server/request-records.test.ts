@@ -35,6 +35,45 @@ async function fixture(t: test.TestContext) {
   return {store,inputs,ask,send,remove};
 }
 
+test('only owners edit project totals, preserving payments and reservations and rejecting stale or unsafe edits',async t=>{
+  const {store,send}=await fixture(t);
+  const project=store.projects().find(p=>p.id==='launch')!;
+  const before=store.requests(), tasks=store.tasks(), policy=store.policy();
+  const edit=(budget:string,person='owner')=>send(person,'PUT','/projects/launch',{expectedBudget:project.budget,budget});
+  store.db.prepare("INSERT INTO commitments VALUES('reserved-test','launch',10000000,'reserved')").run();
+  assert.equal((await edit('300','')).status,401);
+  assert.equal((await edit('300','maya')).status,403);
+  for (const n of ['-1','0','1e3','500.0000001','28.9999999','1.00000001']) assert.equal((await edit(n)).status,400,n);
+  assert.equal((await edit('200')).status,200);
+  assert.equal((await edit('400')).status,409);
+  const raised=await send('owner','PUT','/projects/launch',{expectedBudget:2000000000,budget:'400.0000001'});
+  assert.equal(raised.status,200);
+  assert.deepEqual(await raised.json(),{budget:4000000001,committed:290000000});
+  const bootstrap=await (await send('maya','GET','/bootstrap')).json();
+  assert.equal(bootstrap.projects.find((p:{id:string})=>p.id==='launch').budget,4000000001);
+  assert.deepEqual(store.requests(),before);
+  assert.deepEqual(store.tasks(),tasks);
+  assert.deepEqual(store.policy(),policy);
+  assert.equal(store.events().filter(e=>e.title==='Project budget updated').length,2);
+});
+
+test('project reassignment is atomic, limited to active team members and locked for open requests',async t=>{
+  const {store,send}=await fixture(t);
+  const change={taskId:'identity',previous:'maya',assigneeId:'leo'};
+  const edit=(...assignments:typeof change[])=>send('owner','PUT','/projects/launch',{expectedBudget:5000000000,budget:'410',assignments});
+  for (const invalid of [{taskId:'campaign'},{assigneeId:'owner'},{taskId:'edit'},{previous:'leo'},{assigneeId:'missing'}]) {
+    assert.equal((await edit({...change,...invalid})).status,400);
+  }
+  assert.equal((await edit(change,{...change,taskId:'campaign'})).status,400);
+  assert.equal(store.projects().find(p=>p.id==='launch')?.budget,5000000000);
+  assert.equal(store.tasks().find(t=>t.id==='identity')?.assigneeId,'maya');
+  assert.equal((await edit(change)).status,200);
+  assert.equal(store.tasks().find(t=>t.id==='identity')?.assigneeId,'leo');
+  assert.equal(store.request('REQ-1042')?.requesterId,'maya');
+  assert.equal(store.committed('launch'),280000000);
+  assert.ok(store.events().some(e=>e.title==='Project task reassigned'));
+});
+
 test('repeat drafts require a paid request, the same member and an active assigned task',async t=>{
   const {store,inputs,ask,send}=await fixture(t);
   const before=store.requests();

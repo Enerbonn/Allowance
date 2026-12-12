@@ -149,6 +149,21 @@
 .team-spending h3 { margin: 0 0 8px; font-size: .85rem; color: var(--slate); }
 .team-spending strong { font-size: 1.1rem; }
 .team-spending p { margin: 5px 0 0; font-size: .85rem; }
+.shell .project-card .project-budget { flex-wrap:wrap; row-gap:4px; }
+.shell .project-card .project-budget > span { white-space:normal; }
+.project-links { display:flex; align-items:center; justify-content:space-between; gap:6px 12px; flex-wrap:wrap; margin-top:15px; }
+.shell .project-links button { display:inline-flex; align-items:center; justify-content:center; gap:7px; margin:0; min-height:40px; font-size:.8125rem; font-weight:750; color:#fff; }
+.shell .project-links .project-route { border:none; background:none; padding:0; }
+.shell .project-links .project-route::after { content:""; position:absolute; inset:0; cursor:pointer; }
+.shell .project-links .project-edit { position:relative; padding:8px 12px; border-radius:10px; border:1px solid #a6cbf080; background:#d9ebff1a; }
+.shell .project-links .project-edit:hover { background:#d9ebff35; }
+.shell .project-links button:focus-visible { outline:3px solid #d9ebff; outline-offset:3px; }
+.budget-preview { display:grid; grid-template-columns:1fr 1fr; gap:12px; padding:15px; border:1px solid #cbddf8; background:#eef5ff; border-radius:12px; color:#455e81; font-size:.8125rem; }
+.budget-preview strong { display:block; font-size:1rem; color:#153960; margin-top:3px; overflow-wrap:anywhere; }
+.project-assignments-edit label { display:grid; gap:6px; margin-top:14px; overflow-wrap:anywhere; }
+.project-assignments-edit select { min-width:0; width:100%; }
+.project-assignments-edit select:disabled { color:#53627b; }
+.project-editor .form-error { margin:0; }
 .shell .detail-actions {
   background: linear-gradient(#f1f6ff, white 134px);
   border-color: #cedcf3;
