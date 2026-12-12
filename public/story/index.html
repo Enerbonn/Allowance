@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KoaSpend · Team spending, made simple</title>
+<meta name="description" content="Follow a team request with Koa, from a first draft to a confirmed receipt. An interactive Stellar Testnet demo.">
+<link rel="icon" href="/story/assets/logo.png"><link rel="stylesheet" href="/story/style.css"><link rel="stylesheet" href="/story/koa.css"><script src="/story/story.js" defer></script><script src="/story/koa.js" defer></script>
+<link rel="stylesheet" href="/story/marquee.css"><script src="/story/marquee.js" defer></script>
+<link rel="stylesheet" href="/story/world.css"><link rel="stylesheet" href="/story/shell.css"><script src="/story/world-land.js" defer></script><script src="/story/world.js" defer></script>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="chat" viewBox="0 0 24 24"><path d="M20.5 11.6a8.5 8.5 0 0 1-8.6 8.2 10 10 0 0 1-4-.8l-5 1.6 1.6-4.8a8.4 8.4 0 0 1-1.1-4.2 8.6 8.6 0 0 1 17.1 0Z"/><path d="M8.2 12h.1m3.6 0h.1m3.6 0h.1" stroke-width="2.5"/></symbol>
+<symbol id="folder" viewBox="0 0 24 24"><path d="M2.5 6a2 2 0 0 1 2-2H9l2.6 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4.5a2 2 0 0 1-2-2z"/></symbol>
+<symbol id="plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+<symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+<symbol id="star" viewBox="0 0 40 40"><path fill="currentColor" stroke="none" d="M20 0C23 15 25 17 40 20 25 23 23 25 20 40 17 25 15 23 0 20 15 17 17 15 20 0Z"/></symbol>
+<symbol id="menu" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></symbol>
+<symbol id="stellar" viewBox="0 0 24 24"><path d="M4 13a8 8 0 0 1 13-7M20 11A8 8 0 0 1 7 18M1 15 22 5M2 19 23 9"/></symbol>
+</defs></svg>
+<a class="skip" href="#journey">Skip to the story</a>
+<header class="floating"><div class="wrap bar">
+<a href="#top" class="brand"><img src="/story/assets/logo.png" alt="">KoaSpend</a>
+<nav id="navigation" aria-label="Main"><a href="#journey">How it works</a><a href="#budget">Project budget</a><a href="#controls">Spending controls</a><a href="#global">Global reach</a></nav>
+<div class="actions"><button class="btn navy sign-in" type="button" disabled>Sign in</button><button class="circle menu" aria-controls="navigation" aria-expanded="false" aria-label="Menu"><svg><use href="#menu"/></svg></button></div>
+</div></header>
+<main id="top">
+<section class="hero">
+<div class="wrap heroGrid">
+<div class="intro">
+<span class="eyebrow badge"><svg><use href="#stellar"/></svg>Stellar Testnet demo</span>
+<h1>Team spending,<br><em>made simple.</em></h1>
+<p>Koa helps your team request what they need.<br class="wide"> You set the rules and track every payment.</p>
+<div class="composer"><form id="quick"><label for="hello" class="sr">Tell Koa what you need</label><svg aria-hidden="true"><use href="#chat"/></svg><input id="hello" placeholder="Tell Koa what you need…" maxlength="72" autocomplete="off"><button class="btn blue">Try a request</button></form>
+<div class="under">Type or tap Koa</div></div>
+</div>
+<div class="heroArt">
+<div class="halo"></div><div class="orbit"></div><div class="orbit second"></div>
+<svg class="glint g1"><use href="#star"/></svg><svg class="glint g2"><use href="#star"/></svg><svg class="glint g3"><use href="#star"/></svg><svg class="glint g4"><use href="#star"/></svg>
+<img class="coin one" src="/story/assets/coin.webp" alt=""><img class="coin two" src="/story/assets/coin.webp" alt=""><img class="coin three" src="/story/assets/coin.webp" alt="">
+<div class="assembly"><div class="tilt">
+<button class="mascot buddy" type="button" aria-label="Give Koa a tap" title="Tap Koa for a wink"><img src="/story/assets/koa-3d.webp" fetchpriority="high" alt="Koa, a smiling gray koala with a turquoise headset"></button>
+<button class="flip" aria-pressed="false" aria-label="Flip Website refresh budget card. 65 available, 20 reserved, 15 paid, in test XLM."><span class="faces"><span class="bank front">
+<span class="bankHead"><svg><use href="#folder"/></svg>Website refresh<span class="turnIcon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 9a8 8 0 0 1 14-3l2 3m0-6v6h-6M19 15a8 8 0 0 1-14 3l-2-3m0 6v-6h6"/></svg></span></span>
+<span class="balance"><strong>65</strong> test XLM <span>available</span></span>
+<span class="meter"><i></i><i></i><i></i></span>
+<span class="legend"><span>Available <b>65</b></span><span>Reserved <b>20</b></span><span>Paid <b>15</b></span></span>
+</span><span class="bank back"><span class="bankHead">Website refresh <span class="again">Flip back</span></span><span class="backRow">Project budget <b>100 test XLM</b></span><span class="backRow">Design assets <b>20 reserved</b></span><span class="backRow">Research resource <b>15 paid</b></span></span></span></button></div></div>
+</div></div>
+<a class="scrollcue" href="#journey"><span class="mouse"></span>Scroll to explore</a>
+</section>
+<!-- MARQUEE SPEED is in pixels per second. Lower data-speed for slower movement. -->
+<div class="koa-marquee" id="marquee" data-speed="32">
+  <div class="mq-window">
+    <div class="mq-track">
+      <!-- MARQUEE TEXT. Edit the lines below or add one <li> per approved sentence. -->
+      <ul class="mq-set" id="marquee-text" role="list">
+        <li>One shared budget for teams everywhere.</li>
+        <li>Tell Koa what you need.</li>
+        <li>You set the spending rules.</li>
+        <li>See what’s available, reserved, and paid.</li>
+        <li>Track every payment.</li>
+      </ul>
+    </div>
+  </div>
+</div>
+<!-- END MARQUEE -->
+<section id="journey" aria-label="Follow a design assets request">
+<div class="pin"><div class="wrap stage">
+<div class="storyIntro"><span class="eyebrow">How it works</span><h2>One request.<br> <em>Four steps.</em></h2>
+<div class="steps" aria-label="Choose a step"><button data-step="0">Draft</button><button data-step="1">Check</button><button data-step="2">Reserve</button><button data-step="3">Pay</button></div>
+<div class="rail"><i></i></div>
+<div class="live"><span>Project balance · test XLM</span><div class="meter" aria-hidden="true"><i></i><i></i><i></i></div><div class="legend"><span>Available <b>85</b></span><span>Reserved <b>0</b></span><span>Paid <b>15</b></span></div></div></div>
+<div class="scenes">
+<article class="scene active" style="--tone:#c6deff"><div class="paper"><img src="/story/assets/draft.webp" alt=""><span class="tag">Member draft</span><h3>Design assets</h3><p>Landing page · Website refresh</p><div class="line"><b>20 test XLM</b><span>Draft</span></div></div><p>Tell Koa what you need. Review the draft before you submit.</p></article>
+<article class="scene" style="--tone:#c1cbff"><div class="paper"><img src="/story/assets/shield.webp" alt=""><span class="tag">Owner rules</span><h3>Within the limit</h3><p>Assignment, category, evidence and budget pass.</p><div class="line"><b>20 of 25 test XLM</b><span>Eligible</span></div></div><p>The owner sets the rules. Exceptions go to review.</p></article>
+<article class="scene" style="--tone:#e3caff"><div class="paper"><img src="/story/assets/clock.webp" alt=""><span class="tag">Awaiting claim</span><h3>20 set aside</h3><p>The merchant still needs to claim the funds.</p><div class="line"><b>20 reserved</b><span>15 paid</span></div></div><p>Approval reserves funds. The paid total stays at 15.</p></article>
+<article class="scene" style="--tone:#abf1da"><div class="paper"><img src="/story/assets/receipt.webp" alt=""><span class="tag">Example receipt</span><h3>20 test XLM paid</h3><p>Design assets · Matching merchant claim confirmed</p><div class="line"><b>0 reserved</b><span>35 paid</span></div></div><p>Once the claim matches, KoaSpend records the receipt. You still have 65 available.</p></article>
+</div></div></div>
+</section>
+<section id="budget" class="wrap block">
+<span class="eyebrow">Website refresh · Before the claim</span><h2>Where the budget goes.</h2>
+<div class="tiles">
+<button class="tile sky" aria-expanded="false"><span class="tileArt"><img src="/story/assets/wallet.webp" alt=""><img class="drop" src="/story/assets/coin.webp" alt=""></span><span class="label">Project budget</span><strong>100 <small>test XLM</small></strong><span class="detail">65 available for new requests after reserves and payments.</span><svg><use href="#plus"/></svg></button>
+<button class="tile lilac" aria-expanded="false"><span class="tileArt"><img src="/story/assets/clock.webp" alt=""></span><span class="label">Reserved</span><strong>20 <small>test XLM</small></strong><span class="detail">Design assets · Set aside until the merchant claims the funds.</span><svg><use href="#plus"/></svg></button>
+<button class="tile mint" aria-expanded="false"><span class="tileArt"><img src="/story/assets/receipt.webp" alt=""></span><span class="label">Paid</span><strong>15 <small>test XLM</small></strong><span class="detail">Research resource · A matching claim was confirmed.</span><svg><use href="#plus"/></svg></button>
+</div>
+</section>
+<section id="controls"><div class="wrap controls">
+<div><span class="eyebrow">Spending controls</span><h2>You set the rules.</h2><p>Try a 20 test XLM request. Move the limit to see who reviews it.</p><button class="btn navy ask">Try a request</button></div>
+<div class="console"><img src="/story/assets/shield.webp" alt=""><div class="row"><label for="limit">Automatic limit</label><output for="limit">25 test XLM</output></div><input id="limit" type="range" min="5" max="50" step="5" value="25"><label class="row">Allow automation<input type="checkbox" role="switch" id="auto" checked></label><div class="outcome" role="status">Eligible for automation</div><small>Every request must pass the project rules, even with owner approval.</small></div>
+</div></section>
+<section id="global" aria-labelledby="world-title">
+  <div class="world-layout">
+    <div class="world-intro">
+      <span class="world-kicker">Global teams</span>
+      <h2 id="world-title">One team,<br><em>across the globe.</em></h2>
+      <p>See how teams around the world could share one project budget.</p>
+    </div>
+    <div class="world-map" hidden>
+      <div class="world-visual">
+        <canvas id="world-canvas" tabindex="0" role="application" aria-label="Interactive team globe" aria-describedby="world-tips world-keys" aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown Home">All example routes are in the city list.</canvas>
+        <img id="world-loop" data-src="/story/assets/globe-loop.gif" data-fast="/story/assets/globe-loop.webp" data-route-key="271449893" width="800" height="800" loading="lazy" decoding="async" alt="" hidden>
+      </div>
+      <div class="world-playback">
+        <div class="world-tools">
+          <button type="button" id="world-cities" popovertarget="world-directory" hidden>Cities</button>
+          <button type="button" id="world-toggle">Explore globe</button>
+          <button type="button" id="world-reset"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10a9 9 0 1 1 1 7M3 4v6h6"/></svg>Reset</button>
+        </div>
+        <span id="world-tips">Drag the globe or select a city to explore.</span>
+        <span id="world-keys" class="world-sr">Drag sideways or use the arrow keys to rotate. Home resets the view. Select a city to inspect its route.</span>
+      </div>
+      <span class="world-sr" id="world-status" role="status"></span>
+    </div>
+    <div class="world-directory" id="world-directory">
+      <button type="button" id="world-close" hidden>Close city list</button>
+      <!-- EDIT ROUTES HERE. First row = office. Each following row connects to it.
+           Use decimal degrees, north and east positive. Copy a destination row to add a city.
+           Use data-label="top", "bottom", "left" or "right" to anchor the name.
+           Edits automatically switch the animation to live drawing so the routes stay in sync. -->
+      <ul id="koa-routes" aria-label="Main office and example destinations">
+        <li data-lat="14.5995" data-lon="120.9842" data-label="top"><span>Manila</span><small>Philippines</small><strong>Main office</strong></li>
+        <li data-lat="1.3521" data-lon="103.8198" data-label="bottom"><span>Singapore</span><small>Singapore</small></li>
+        <li data-lat="35.6762" data-lon="139.6503" data-label="right"><span>Tokyo</span><small>Japan</small></li>
+        <li data-lat="-33.8688" data-lon="151.2093" data-label="bottom"><span>Sydney</span><small>Australia</small></li>
+        <li data-lat="25.2048" data-lon="55.2708" data-label="top"><span>Dubai</span><small>United Arab Emirates</small></li>
+        <li data-lat="51.5074" data-lon="-0.1278" data-label="top"><span>London</span><small>United Kingdom</small></li>
+        <li data-lat="40.7128" data-lon="-74.0060" data-label="top"><span>New York</span><small>United States</small></li>
+        <li data-lat="37.7749" data-lon="-122.4194" data-label="bottom"><span>San Francisco</span><small>United States</small></li>
+        <li data-lat="43.6532" data-lon="-79.3832" data-label="bottom"><span>Toronto</span><small>Canada</small></li>
+      </ul>
+      <!-- END ROUTES -->
+      <p class="world-note">Example team locations · Stellar Testnet demo</p>
+    </div>
+  </div>
+</section>
+</main>
+<footer class="site-footer">
+  <div class="footer-invite">
+    <div class="wrap invite-inner">
+      <div><h2>Ready to ask Koa?</h2><button class="btn blue ask"><svg aria-hidden="true"><use href="#chat"/></svg>Try a request</button></div>
+      <div class="farewell" aria-hidden="true">
+        <svg><use href="#star"/></svg><img class="footer-coin" src="/story/assets/coin.webp" alt="" loading="lazy">
+        <img class="footer-koa" src="/story/assets/koa-3d.webp" alt="" loading="lazy" width="1448" height="1086">
+        <svg><use href="#star"/></svg>
+      </div>
+    </div>
+  </div>
+  <div class="wrap footer-inner">
+    <div class="footer-main">
+      <div class="footer-brand"><a class="brand" href="#top"><img src="/story/assets/logo.png" alt="">KoaSpend</a><p>Team spending, made simple.</p></div>
+      <div class="footer-links" role="navigation" aria-label="Explore KoaSpend">
+        <h3>Explore</h3><a href="#journey">How it works</a><a href="#budget">Project budget</a><a href="#controls">Spending controls</a><a href="#global">Global reach</a>
+      </div>
+      <div class="footer-links" role="navigation" aria-label="KoaSpend and page shortcuts">
+        <h3>Try KoaSpend</h3><button class="sign-in" type="button" disabled>Sign in</button><button class="ask">Preview a request</button><a href="#top">Back to top</a>
+      </div>
+    </div>
+    <div class="footer-base"><span>© 2026 KoaSpend</span><span><svg aria-hidden="true"><use href="#stellar"/></svg>Stellar Testnet prototype · No real payments</span></div>
+  </div>
+</footer>
+<dialog aria-labelledby="dialogTitle"><button class="circle close" aria-label="Close"><svg><use href="#close"/></svg></button>
+<button class="peek buddy" type="button" aria-label="Give Koa a tap" title="Tap Koa for a wink"><img src="/story/assets/koa-3d.webp" alt=""></button><h2 id="dialogTitle">What do you need?</h2>
+<form id="request"><label for="item">Resource for the landing page</label><input id="item" required maxlength="72" placeholder="e.g. Design assets"><label for="amount">Amount in test XLM</label><input type="number" id="amount" min="1" max="65" step="1" required value="20"><button class="btn blue">Preview draft</button></form>
+<div id="draft" hidden><p>Website refresh · Landing page</p><strong id="draftName"></strong><p id="draftAmount"></p><div class="outcome" id="draftResult"></div><button class="btn navy edit">Edit draft</button></div><small>Local preview only. Nothing is submitted or spent.</small>
+</dialog>
+</body></html>

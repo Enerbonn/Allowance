@@ -1,5 +1,5 @@
 const paths = {
-  Overview: '/',
+  Overview: '/workspace',
   Requests: '/requests',
   Assistant: '/assistant',
   Projects: '/projects',

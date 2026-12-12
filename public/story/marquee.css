@@ -1,0 +1,63 @@
+/* The unenhanced version is a wrapping grid with one copy of each phrase. */
+.koa-marquee {
+  --space: clamp(2rem, 3vw, 3.5rem);
+  --fade: min(3.5%, 3rem);
+  padding: 13px 0;
+  background: linear-gradient(100deg, #091c30, #102940 55%, #091c30);
+  border-block: 1px solid #29435b;
+  color: #b9ccdf;
+  font: 500 .875rem/1.25rem ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  letter-spacing: 0;
+}
+.koa-marquee *, .koa-marquee *::before, .koa-marquee *::after { box-sizing: border-box }
+.koa-marquee [data-copy] { display: none }
+.koa-marquee .mq-window { width: 100% }
+.koa-marquee .mq-set {
+  margin: 0;
+  padding: 0 var(--space);
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+  align-items: center;
+  gap: .875rem var(--space);
+  text-align: center;
+  list-style: none;
+  overflow-wrap: anywhere;
+}
+.koa-marquee.is-moving .mq-window {
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(90deg, transparent, black var(--fade), black calc(100% - var(--fade)), transparent);
+  mask-image: linear-gradient(90deg, transparent, black var(--fade), black calc(100% - var(--fade)), transparent);
+}
+.koa-marquee.is-moving .mq-track,
+.koa-marquee.is-moving .mq-set,
+.koa-marquee.is-moving .mq-set li {
+  display: flex;
+  align-items: center;
+  flex: none;
+  width: max-content;
+  gap: 0;
+  padding: 0;
+  white-space: nowrap;
+}
+.koa-marquee.is-moving .mq-track { will-change: transform }
+.koa-marquee.is-moving .mq-set li {
+  padding-right: var(--space);
+}
+.koa-marquee.is-moving .mq-set li::before {
+  content: "";
+  flex: none;
+  width: 6px;
+  height: 6px;
+  margin: 0 12px 0 4px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #ffcf67 15%, #7ce7d4 85%);
+  box-shadow: 0 0 0 4px #ffbf4129, 0 0 9px #ffbf412b;
+}
+@media (prefers-reduced-motion: reduce), print {
+  .koa-marquee.is-moving .mq-window { overflow: visible; mask-image: none; -webkit-mask-image: none }
+  .koa-marquee.is-moving .mq-track { display: block; width: auto; transform: none !important }
+  .koa-marquee.is-moving .mq-set { display: grid; width: auto; padding: 0 var(--space); gap: var(--space) }
+  .koa-marquee.is-moving .mq-set li { display: block; width: auto; padding: 0; white-space: normal }
+  .koa-marquee.is-moving .mq-set li::before,
+  .koa-marquee.is-moving [data-copy] { display: none }
+}

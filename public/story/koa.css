@@ -1,0 +1,37 @@
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.composer{width:min(100%,505px);margin-top:30px}
+#quick{display:flex;align-items:center;gap:11px;background:white;border:1px solid #99b4dd;border-radius:36px;padding:6px 6px 6px 19px;box-shadow:0 8px 24px #16336112;text-align:left}
+#quick:focus-within{outline:3px solid #446be655;border-color:#3357c7}
+#quick>svg{color:#425879;width:23px;height:23px}
+#quick input{margin:0;min-width:0;flex:1;border:0;padding:9px 0;outline:none;background:none;font-size:1rem}
+#quick input::placeholder{color:#516580;opacity:1}
+#quick .btn{white-space:nowrap;padding:0 21px;min-height:47px}
+.under{padding:12px 0 0 20px;color:#3b506e;font-size:.88rem}
+.buddy{aspect-ratio:4/3;isolation:isolate;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+.buddy>img{width:100%;height:100%;pointer-events:none}
+.peek.buddy{display:block;position:relative;width:min(210px,62%,28svh);margin:0 auto 4px}
+.buddy .expression,.buddy .gaze,.buddy .joy{position:absolute;pointer-events:none}
+.buddy .gaze{inset:0;width:100%;height:100%;stroke:none;opacity:0;transition:opacity .12s}
+.buddy.looking .gaze{opacity:1}
+.gaze .pupils{transform:translate(var(--lookX,0px),var(--lookY,0px));transition:transform .16s ease-out}
+.buddy .expression{left:33.14917%;top:34.06998%;width:41.43646%;height:42.35728%;background:url(assets/lids.webp) center/100% 100% no-repeat;opacity:0}
+.buddy .eyeL{mask-image:radial-gradient(ellipse 21% 25.7% at 22.8% 52%,black 82%,transparent 100%)}
+.buddy .eyeR{mask-image:radial-gradient(ellipse 20% 25.7% at 76% 29%,black 83%,transparent 100%)}
+.buddy .lips{mask-image:radial-gradient(ellipse 30% 29% at 57.3% 76%,black 90%,transparent 100%);clip-path:polygon(33% 69%,73% 52%,86% 56%,85% 100%,33% 100%)}
+.buddy .round{background-image:url(assets/round.webp)}
+.buddy[data-eyes=shut] .eyeL,.buddy[data-eyes=shut] .eyeR,.buddy[data-eyes=wink] .eyeR,.buddy[data-mouth=smile] .smile,.buddy[data-mouth=round] .round{opacity:1}
+.buddy .joy{left:76%;top:18%;display:block;color:#ea477d;font-size:clamp(24px,3vw,46px);line-height:1;opacity:0;text-shadow:0 2px 0 white,0 3px 9px #72204240}
+.buddy.cheer .joy{animation:heart .73s ease-out both}
+@keyframes heart{0%{opacity:0;transform:translateY(10px) scale(.4) rotate(-12deg)}25%{opacity:1;transform:translateY(-6px) scale(1.12) rotate(6deg)}65%{opacity:1}100%{opacity:0;transform:translateY(-38px) scale(.85) rotate(10deg)}}
+.still .buddy.cheer .joy{opacity:1}
+@media(max-width:980px){#quick{gap:7px;padding-left:14px}#quick .btn{padding:0 14px;font-size:.93rem}#quick>svg{display:none}}
+@media(max-width:800px){
+ .heroGrid{grid-template-columns:minmax(0,1fr);gap:0;padding-top:29px}
+ .intro{display:contents}.intro>*{z-index:3}.intro .badge{grid-row:1}.intro h1{grid-row:2;margin:13px 0}.intro p{grid-row:3}
+ .heroArt{grid-row:4;width:min(83%,365px);margin:14px 0 0}
+ .composer{grid-row:5;margin:20px auto 0;text-align:left}
+ .under{text-align:center;padding-left:0}.scrollcue{bottom:18px}.heroGrid{padding-bottom:62px}
+ #quick .btn{min-height:43px}.peek.buddy{width:min(190px,65%,26svh)}
+}
+@media(max-width:390px){#quick{gap:4px;padding-left:13px}#quick .btn{padding:0 12px;font-size:.85rem}#quick input{font-size:16px}.intro p{font-size:.96rem}.heroArt{width:85%}}
+@media(max-height:600px){dialog{padding:15px 22px}.peek.buddy{width:105px}dialog h2{font-size:1.55rem;margin:5px 0 12px}dialog form input{margin-bottom:9px;padding:9px}dialog .btn{min-height:40px;margin:10px auto}}
