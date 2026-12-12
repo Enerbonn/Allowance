@@ -34,8 +34,8 @@
 <a href="#top" class="brand"><img src="/story/assets/logo.png" alt="">KoaSpend</a>
 <nav id="navigation" aria-label="Main"><a href="#journey">How it works</a><a href="#controls">Spending controls</a><a href="#global">Global reach</a></nav>
 <div class="actions">
-<button class="btn log-in" type="button" aria-haspopup="dialog" aria-controls="account">Log in</button>
-<button class="btn navy sign-in" type="button" aria-haspopup="dialog" aria-controls="account">Sign in</button><button class="circle menu" aria-controls="navigation" aria-expanded="false" aria-label="Menu"><svg><use href="#menu"/></svg></button></div>
+<button class="account-switch" id="switchAccount" type="button" aria-label="Switch account" title="Switch account" aria-haspopup="dialog" aria-controls="account" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h15m-4-4 4 4-4 4M21 16H6m4 4-4-4 4-4"/></svg><span>Switch account</span></button>
+<a class="btn navy sign-in" href="/login" data-account-entry aria-haspopup="dialog" aria-controls="account"><span>Sign in</span></a><button class="circle menu" aria-controls="navigation" aria-expanded="false" aria-label="Menu"><svg><use href="#menu"/></svg></button></div>
 </div></header>
 <main id="top">
 <section class="hero" data-reveal>
@@ -58,7 +58,7 @@
 <p>Koa helps your team request what they need.<br class="wide"> You set the rules and track every payment.</p>
 <div class="buttons hero-actions">
   <a class="btn blue" href="#journey">How it works<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v17m-7-7 7 7 7-7"/></svg></a>
-  <button class="btn light sign-in" type="button" aria-haspopup="dialog" aria-controls="account">Sign in<svg aria-hidden="true"><use href="#enter-account"/></svg></button>
+  <a class="btn light sign-in" href="/login" data-account-entry aria-haspopup="dialog" aria-controls="account"><span>Sign in</span><svg aria-hidden="true"><use href="#enter-account"/></svg></a>
 </div>
 </div>
 <div class="heroArt">
@@ -326,7 +326,7 @@
 <footer class="site-footer">
   <div class="footer-invite">
     <div class="wrap invite-inner">
-      <div><h2>Ready to use KoaSpend?</h2><button class="btn blue sign-in" type="button" aria-haspopup="dialog" aria-controls="account">Sign in<svg aria-hidden="true"><use href="#enter-account"/></svg></button></div>
+      <div><h2>Ready to use KoaSpend?</h2><a class="btn blue sign-in" href="/login" data-account-entry aria-haspopup="dialog" aria-controls="account"><span>Sign in</span><svg aria-hidden="true"><use href="#enter-account"/></svg></a></div>
       <div class="farewell" aria-hidden="true">
         <svg><use href="#star"/></svg><img class="footer-coin" src="/story/assets/coin.webp" alt="" loading="lazy">
         <img class="footer-koa" src="/story/assets/koa-3d.webp" alt="" loading="lazy" width="1448" height="1086">
@@ -341,7 +341,7 @@
         <h3>Explore</h3><a href="#journey">How it works</a><a href="#controls">Spending controls</a><a href="#global">Global reach</a>
       </div>
       <div class="footer-links" role="navigation" aria-label="KoaSpend and page shortcuts">
-        <h3>Get started</h3><button class="sign-in" type="button" aria-haspopup="dialog" aria-controls="account">Sign in</button><a href="#top">Back to top</a>
+        <h3>Get started</h3><a class="sign-in" href="/login" data-account-entry aria-haspopup="dialog" aria-controls="account"><span>Sign in</span></a><a href="#top">Back to top</a>
       </div>
     </div>
     <div class="footer-base"><span>© 2026 KoaSpend</span><span><svg aria-hidden="true"><use href="#stellar"/></svg>Stellar Testnet prototype · No real payments</span></div>
@@ -349,7 +349,8 @@
 </footer>
 <dialog id="account" aria-labelledby="accountTitle">
   <div class="account-top">
-    <button type="button" id="chooseRole" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Choose a role</button>
+    <span class="account-brand"><img src="/story/assets/logo.png" alt="" width="32" height="32">KoaSpend</span>
+    <button type="button" id="chooseRole" aria-label="Back to role selection" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Back</button>
     <button type="button" aria-label="Close account dialog" id="closeAccount"><svg aria-hidden="true"><use href="#close"/></svg></button>
   </div>
   <div class="account-heading">
@@ -386,7 +387,6 @@
     </div>
     <p id="accountFeedback" role="status" aria-live="polite" hidden></p>
     <button type="button" class="account-link" id="retryAccount" hidden>Retry connection</button>
-    <button type="button" class="account-link" id="continueSession" hidden></button>
   </div>
 </dialog>
 </body></html>

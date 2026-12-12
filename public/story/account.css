@@ -18,11 +18,13 @@ body:has(#account[open]) { overflow: hidden }
   display: flex;
   align-items: center;
 }
-.account-top { justify-content: space-between }
+.account-top { gap: 12px }
+.account-brand { display: inline-flex; align-items: center; gap: 7px; margin-right: auto; color: white; font-size: 18px; font-weight: 750; letter-spacing: -.04em; white-space: nowrap }
+.account-brand img { width: 32px; height: 32px; object-fit: contain }
 #account button { gap: 8px; font-weight: 700; justify-content: center; min-height: 42px }
 #chooseRole { font-size: 14px; color: #dcecff }
 #chooseRole:hover { color: white }
-#closeAccount { margin-left: auto; width: 42px; background: #ffffff18; border-radius: 50% }
+#closeAccount { flex: none; width: 42px; background: #ffffff18; border-radius: 50% }
 #closeAccount:hover { background: #ffffff30 }
 .account-heading { position: relative; min-height: 104px; padding: 10px 0 20px }
 #account h2 {
@@ -92,6 +94,8 @@ body:has(#account[open]) { overflow: hidden }
 @media(max-width: 540px) {
   #account { padding: 12px 14px 14px; border-radius: 23px }
   .account-panel { padding: 16px }
+  .account-top { gap: 8px }
+  #chooseRole { font-size: 13px }
   .account-heading { min-height: 90px; padding: 10px 0 16px }
   #account h2 { font-size: clamp(23px, 6.8vw, 30px) }
   #account p { margin: 13px 0; font-size: 14px }

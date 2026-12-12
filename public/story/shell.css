@@ -23,7 +23,7 @@ header.floating{position:fixed;inset:0 0 auto;height:var(--head);padding:15px 0;
 .footer-links{display:flex;align-items:flex-start;flex-direction:column;gap:4px}
 .footer-links h3{font-size:1.03rem;letter-spacing:-.012em;margin:0 0 10px;line-height:1.35}
 .footer-links :is(a,button){display:block;color:#c5d6eb;font-size:.96rem;line-height:1.4;padding:5px 0}
-.site-footer :is(a,.footer-links button:enabled):hover{color:#9ec8ff;text-decoration:underline;text-underline-offset:4px}
+.site-footer :is(.footer-links a,.footer-brand a):hover{color:#9ec8ff;text-decoration:underline;text-underline-offset:4px}
 .footer-base{border-top:1px solid #b3d4ff38;display:flex;align-items:center;justify-content:space-between;gap:15px;padding:24px 0 29px;font-size:.88rem;color:#c5d6eb}
 .footer-base span{display:flex;gap:8px;align-items:center;order:initial;width:auto}
 .footer-base svg{width:20px;height:20px}
@@ -59,12 +59,15 @@ header.floating{position:fixed;inset:0 0 auto;height:var(--head);padding:15px 0;
 .farewell{transform:translateY(6.4%)}
 @media(max-width:560px){.farewell{transform:translateY(6%)}}
 
-.sign-in:disabled{cursor:default;opacity:1}
-.btn.sign-in:disabled:hover{transform:none}
 
 .floating .actions { gap: 8px; white-space: nowrap }
-.floating .log-in { color: var(--blue); border: 1px solid #b3c7ef; background: white }
-.floating .log-in:hover { background: #e8efff; border-color: var(--blue) }
+.account-switch { display: inline-flex; align-items: center; justify-content: center; gap: 7px; padding: 0 12px; min-height: 42px; color: #274b82; border-radius: 24px; font-size: .9rem; font-weight: 650 }
+.account-switch[hidden] { display: none }
+.account-switch:hover { background: #e6eeff }
+@media (max-width: 1000px) {
+  .account-switch { width: 40px; padding: 0 }
+  .account-switch span { display: none }
+}
 @media (min-width: 801px) and (max-width: 1100px) {
   .floating .bar { gap: 10px }
   .floating .bar nav { gap: 12px; font-size: .84rem }
@@ -80,5 +83,6 @@ header.floating{position:fixed;inset:0 0 auto;height:var(--head);padding:15px 0;
   .floating .bar .brand { font-size: 1.1rem; gap: 5px }
 }
 @media (max-width: 365px) {
-  .floating .bar .brand { font-size: 0; gap: 0 }
+  .floating .bar .brand { font-size: .93rem; gap: 3px }
+  .account-switch { width: 32px }
 }

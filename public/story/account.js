@@ -13,7 +13,9 @@
   const token = find('#setupToken')
   const submit = form.querySelector('button[type=submit]')
   const feedback = find('#accountFeedback')
-  const resume = find('#continueSession')
+  const entryLinks = document.querySelectorAll('[data-account-entry]')
+  const switchAccount = document.querySelector('#switchAccount')
+  let continueIfSignedIn = false
   const retry = find('#retryAccount')
   const migrate = find('#migrateEmail')
   let role = null
@@ -59,8 +61,6 @@
       : older ? 'Enter your email and your current owner access code.'
       : owner ? 'Enter your email and password.' : 'Use the email and access code your owner gave you.'
     migrate.hidden = !(owner && mode === 'signin' && access?.ownerNeedsEmail)
-    resume.hidden = !access?.sessionRole || (role && (role !== access.sessionRole || mode !== 'signin'))
-    if (!resume.hidden) resume.textContent = 'Continue as ' + (access.sessionRole === 'owner' ? 'business owner' : 'team member')
     for (const control of modal.querySelectorAll('button')) control.disabled = sending
     submit.disabled = sending || !access
     form.setAttribute('aria-busy', String(sending))
@@ -69,6 +69,7 @@
   }
 
   function select(nextRole, nextMode = 'signin') {
+    continueIfSignedIn = false
     if (role !== nextRole) form.reset()
     role = nextRole
     mode = nextMode
@@ -83,41 +84,65 @@
 
   const headers = { 'x-allowance-client': 'local-prototype' }
 
+  function updateStoryLinks() {
+    const signedIn = access?.sessionRole === 'owner' || access?.sessionRole === 'member'
+    switchAccount.hidden = !signedIn
+    for (const link of entryLinks) {
+      link.href = signedIn ? '/workspace' : '/login'
+      link.querySelector('span').textContent = signedIn ? 'Open workspace' : 'Sign in'
+      if (signedIn) {
+        link.removeAttribute('aria-haspopup')
+        link.removeAttribute('aria-controls')
+      } else {
+        link.setAttribute('aria-haspopup', 'dialog')
+        link.setAttribute('aria-controls', 'account')
+      }
+    }
+    if (signedIn && modal.open && continueIfSignedIn) location.replace(destination)
+  }
+
   async function checkAccess() {
-    checking?.abort()
+    if (checking || sending) return
     const controller = new AbortController()
     checking = controller
     const timer = setTimeout(() => controller.abort(), 90000)
-    access = null
     retry.hidden = true
-    message('Checking workspace access…')
-    render()
+    if (modal.open && !access) message('Checking workspace access…')
     try {
       const response = await fetch('/api/auth/status', { headers, cache: 'no-store', signal: controller.signal })
       if (!response.ok) throw new Error()
-      const status = await response.json()
-      if (checking !== controller) return
-      access = status
+      access = await response.json()
       message('')
     } catch {
-      if (checking !== controller) return
+      access = null
       message('Couldn’t connect to your workspace. Your entries are still here.', true)
       retry.hidden = false
     } finally {
       clearTimeout(timer)
-      if (checking === controller) { checking = null; render() }
+      checking = null
+      updateStoryLinks()
+      render()
     }
   }
 
-  function open(initialMode = 'signin') {
+  function open(initialMode = 'signin', resume = false) {
     modal.showModal()
     select(initialMode === 'signup' ? 'owner' : null, initialMode)
-    void checkAccess()
+    continueIfSignedIn = resume && initialMode === 'signin'
+    if (!access) {
+      message('Checking workspace access…')
+      void checkAccess()
+    }
   }
 
-  document.querySelectorAll('button[aria-controls="account"]').forEach(button => {
-    button.addEventListener('click', () => open())
-  })
+  for (const link of entryLinks) {
+    link.addEventListener('click', event => {
+      if (access?.sessionRole || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
+      event.preventDefault()
+      open('signin', true)
+    })
+  }
+  switchAccount.onclick = () => open()
   roles.querySelectorAll('[data-role]').forEach(button => {
     button.onclick = () => select(button.dataset.role)
   })
@@ -125,7 +150,6 @@
   find('#loginMode').onclick = () => { if (mode !== 'signin') select('owner') }
   find('#signupMode').onclick = () => { if (mode !== 'signup') select('owner', 'signup') }
   migrate.onclick = () => select('owner', 'email')
-  resume.onclick = () => location.assign(destination)
   retry.onclick = checkAccess
   reveal.onclick = () => {
     password.type = password.type === 'password' ? 'text' : 'password'
@@ -169,10 +193,7 @@
   find('#closeAccount').onclick = () => modal.close()
   modal.addEventListener('cancel', event => { if (sending) event.preventDefault() })
   modal.addEventListener('close', () => {
-    const pending = checking
-    checking = null
-    pending?.abort()
-    access = null
+    continueIfSignedIn = false
     destination = '/workspace'
     if (entry.searchParams.has('account')) {
       for (const key of ['account', 'mode', 'next']) entry.searchParams.delete(key)
@@ -190,7 +211,15 @@
         event.clientY < box.top || event.clientY > box.bottom) modal.close()
   }
   window.addEventListener('pageshow', event => {
-    if (event.persisted) { sending = false; if (modal.open) modal.close() }
+    if (event.persisted) {
+      sending = false
+      if (modal.open) modal.close()
+      void checkAccess()
+    }
+  })
+
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && !modal.open) void checkAccess()
   })
 
   const entry = new URL(location.href)
@@ -205,6 +234,8 @@
     entry.searchParams.set('account', initialMode)
     entry.searchParams.delete('mode')
     history.replaceState(history.state, '', entry.pathname + entry.search + entry.hash)
-    open(initialMode)
+    open(initialMode, true)
+  } else {
+    void checkAccess()
   }
 })()
