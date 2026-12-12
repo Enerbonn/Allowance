@@ -6,8 +6,6 @@
   const roles = find('#roleList')
   const fields = find('#accountFields')
   const back = find('#chooseRole')
-  const modeSwitch = find('#switchAccountMode')
-  const roleInputs = Array.from(roles.querySelectorAll('input[name=accountRole]'))
   const email = find('#accountEmail')
   const name = find('#accountName')
   const password = find('#accountPassword')
@@ -44,23 +42,12 @@
     const signup = owner && mode === 'signup'
     const older = owner && mode === 'email'
     const tokenRequired = signup && Boolean(access?.signupTokenRequired ?? access?.setupTokenRequired)
-    if (modeSwitch) {
-      for (const input of roleInputs) {
-        input.checked = input.value === role
-        input.disabled = sending
-      }
-      modeSwitch.hidden = !owner
-      modeSwitch.textContent = mode === 'signin' ? 'Create an owner account' : 'Back to sign in'
-      title.textContent = signup ? 'Create your owner account' : older ? 'Add your sign-in email' : 'Welcome!'
-    } else {
-      // An already-open story tab can still have the previous two-step markup.
-      roles.hidden = Boolean(role)
-      fields.hidden = back.hidden = !role
-      title.textContent = !role ? 'Choose a role' : signup ? 'Create your owner account' : older ? 'Add your sign-in email' : owner ? 'Sign in as business owner' : 'Sign in as team member'
-      find('.account-modes').hidden = !owner
-      find('#loginMode').setAttribute('aria-pressed', String(!signup))
-      find('#signupMode').setAttribute('aria-pressed', String(signup))
-    }
+    roles.hidden = Boolean(role)
+    fields.hidden = back.hidden = !role
+    title.textContent = !role ? 'Choose a role' : signup ? 'Create your owner account' : older ? 'Add your sign-in email' : owner ? 'Sign in as business owner' : 'Sign in as team member'
+    find('.account-modes').hidden = !owner
+    find('#loginMode').setAttribute('aria-pressed', String(!signup))
+    find('#signupMode').setAttribute('aria-pressed', String(signup))
     name.required = signup
     name.disabled = find('#nameRow').hidden = !signup
     token.required = tokenRequired
@@ -81,7 +68,7 @@
       : signup ? 'Create account' : older ? 'Save email and sign in' : 'Sign in'
   }
 
-  function select(nextRole, nextMode = 'signin', focusTitle = true) {
+  function select(nextRole, nextMode = 'signin') {
     continueIfSignedIn = false
     if (role !== nextRole) form.reset()
     role = nextRole
@@ -92,7 +79,7 @@
     if (access) message('')
     render()
     modal.scrollTop = 0
-    if (focusTitle) title.focus()
+    title.focus()
   }
 
   const headers = { 'x-allowance-client': 'local-prototype' }
@@ -140,8 +127,7 @@
 
   function open(initialMode = 'signin', resume = false) {
     modal.showModal()
-    form.reset()
-    select(modeSwitch || initialMode === 'signup' ? 'owner' : null, initialMode)
+    select(initialMode === 'signup' ? 'owner' : null, initialMode)
     continueIfSignedIn = resume && initialMode === 'signin'
     if (!access) {
       message('Checking workspace access…')
@@ -160,15 +146,9 @@
   roles.querySelectorAll('[data-role]').forEach(button => {
     button.onclick = () => select(button.dataset.role)
   })
-  if (modeSwitch) {
-    roles.onchange = event => select(event.target.value, 'signin', false)
-    form.oninput = () => { continueIfSignedIn = false }
-    modeSwitch.onclick = () => select('owner', mode === 'signin' ? 'signup' : 'signin')
-  } else {
-    back.onclick = () => select(null)
-    find('#loginMode').onclick = () => { if (mode !== 'signin') select('owner') }
-    find('#signupMode').onclick = () => { if (mode !== 'signup') select('owner', 'signup') }
-  }
+  back.onclick = () => select(null)
+  find('#loginMode').onclick = () => { if (mode !== 'signin') select('owner') }
+  find('#signupMode').onclick = () => { if (mode !== 'signup') select('owner', 'signup') }
   migrate.onclick = () => select('owner', 'email')
   retry.onclick = checkAccess
   reveal.onclick = () => {

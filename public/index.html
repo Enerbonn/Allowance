@@ -18,8 +18,7 @@
 <link rel="stylesheet" href="/story/chapters.css"><link rel="stylesheet" href="/story/world.css"><link rel="stylesheet" href="/story/shell.css"><script src="/story/world-land.js" defer></script><script src="/story/world.js" defer></script>
 <link rel="stylesheet" href="/story/policy.css"><link rel="stylesheet" href="/story/journey.css"><script src="/story/policy.js" defer></script>
 <link rel="stylesheet" href="/story/account.css">
-<link rel="stylesheet" href="/story/account-roles.css">
-<script src="/story/account.js?v=33" defer></script>
+<script src="/story/account.js?v=role-picker" defer></script>
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -32,7 +31,7 @@
 </defs></svg>
 <a class="skip" href="#journey">Skip to the story</a>
 <header class="floating"><div class="wrap bar">
-<a href="#top" class="brand"><img src="/story/assets/koa-mark.svg" alt="">KoaSpend</a>
+<a href="#top" class="brand"><img src="/story/assets/logo.png" alt="">KoaSpend</a>
 <nav id="navigation" aria-label="Main"><a href="#journey">How it works</a><a href="#controls">Spending controls</a><a href="#global">Global reach</a></nav>
 <div class="actions">
 <button class="account-switch" id="switchAccount" type="button" aria-label="Switch account" title="Switch account" aria-haspopup="dialog" aria-controls="account" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h15m-4-4 4 4-4 4M21 16H6m4 4-4-4 4-4"/></svg><span>Switch account</span></button>
@@ -69,11 +68,11 @@
 <div class="assembly"><div class="tilt">
 <button class="mascot buddy" type="button" aria-label="Give Koa a tap" title="Tap Koa for a wink"><img src="/story/assets/koa-3d.webp" fetchpriority="high" alt="Koa, a smiling gray koala with a turquoise headset"></button>
 <button class="flip" aria-pressed="false" aria-label="Flip KoaSpend budget card. 65 available, 20 reserved, 15 paid, in XLM."><span class="faces"><span class="bank front">
-<span class="bankHead"><span class="card-brand"><img src="/story/assets/koa-mark.svg" width="500" height="500" alt="" draggable="false">KoaSpend</span><span class="turnIcon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 9a8 8 0 0 1 14-3l2 3m0-6v6h-6M19 15a8 8 0 0 1-14 3l-2-3m0 6v-6h6"/></svg></span></span>
+<span class="bankHead"><span class="card-brand"><img src="/story/assets/logo.png" width="500" height="500" alt="" draggable="false">KoaSpend</span><span class="turnIcon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 9a8 8 0 0 1 14-3l2 3m0-6v6h-6M19 15a8 8 0 0 1-14 3l-2-3m0 6v-6h6"/></svg></span></span>
 <span class="balance"><strong>65</strong> XLM <span>available</span></span>
 <span class="meter"><i></i><i></i><i></i></span>
 <span class="legend"><span>Available <b>65</b></span><span>Reserved <b>20</b></span><span>Paid <b>15</b></span></span>
-</span><span class="bank back"><span class="bankHead"><span class="card-brand"><img src="/story/assets/koa-mark.svg" width="500" height="500" alt="" draggable="false">KoaSpend</span><span class="again">Flip back</span></span><span class="backRow">Project budget <b>100 XLM</b></span><span class="backRow">Design assets <b>20 reserved</b></span><span class="backRow">Research resource <b>15 paid</b></span></span></span></button></div></div>
+</span><span class="bank back"><span class="bankHead"><span class="card-brand"><img src="/story/assets/logo.png" width="500" height="500" alt="" draggable="false">KoaSpend</span><span class="again">Flip back</span></span><span class="backRow">Project budget <b>100 XLM</b></span><span class="backRow">Design assets <b>20 reserved</b></span><span class="backRow">Research resource <b>15 paid</b></span></span></span></button></div></div>
 </div></div>
 </section>
 <!-- MARQUEE SPEED is in pixels per second. Lower data-speed for slower movement. -->
@@ -188,7 +187,7 @@
           <img src="/story/assets/coin.webp" alt="">
         </div>
         <div class="request-record">
-          <div class="record-brand"><span><img src="/story/assets/koa-mark.svg" alt="">KoaSpend</span>
+          <div class="record-brand"><span><img src="/story/assets/logo.png" alt="">KoaSpend</span>
             <span class="record-stamp"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></svg><span>Paid</span></span>
           </div>
           <h4 id="record-name"></h4>
@@ -255,7 +254,7 @@
           </div>
         </div>
         <div class="demo-decisions">
-          <h3><img src="/story/assets/koa-3d.webp" alt="">Koa’s activity</h3>
+          <h3><img src="/story/assets/logo.png" alt="">Koa’s activity</h3>
           <ol id="demo-events" aria-label="Latest activity first"></ol>
         </div>
       </div>
@@ -338,7 +337,7 @@
   </div>
   <div class="wrap footer-inner">
     <div class="footer-main">
-      <div class="footer-brand"><a class="brand" href="#top"><img src="/story/assets/koa-mark.svg" alt="">KoaSpend</a><p>Team spending, made simple.</p></div>
+      <div class="footer-brand"><a class="brand" href="#top"><img src="/story/assets/logo.png" alt="">KoaSpend</a><p>Team spending, made simple.</p></div>
       <div class="footer-links" role="navigation" aria-label="Explore KoaSpend">
         <h3>Explore</h3><a href="#journey">How it works</a><a href="#controls">Spending controls</a><a href="#global">Global reach</a>
       </div>
@@ -351,26 +350,24 @@
 </footer>
 <dialog id="account" aria-labelledby="accountTitle">
   <div class="account-top">
-    <span class="account-brand"><img src="/story/assets/koa-mark.svg" alt="" width="38" height="38">KoaSpend</span>
+    <span class="account-brand"><img src="/story/assets/logo.png" alt="" width="32" height="32">KoaSpend</span>
+    <button type="button" id="chooseRole" aria-label="Back to role selection" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Back</button>
     <button type="button" aria-label="Close account dialog" id="closeAccount"><svg aria-hidden="true"><use href="#close"/></svg></button>
   </div>
   <div class="account-heading">
-    <h2 id="accountTitle" tabindex="-1">Welcome!</h2>
+    <h2 id="accountTitle" tabindex="-1">Choose a role</h2>
     <img src="/story/assets/koa-3d.webp" alt="">
   </div>
   <div class="account-panel">
-    <div id="accountFields">
-      <fieldset id="roleList">
-        <legend class="sr">Account role</legend>
-        <label>
-          <input type="radio" name="accountRole" value="owner" checked>
-          <span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2.5c3 2.1 5.5 2.9 8 3.5v6c0 4.9-3.4 7.8-8 9.5-4.6-1.7-8-4.6-8-9.5V6c2.5-.6 5-1.4 8-3.5Z"/><path d="m9 12 2 2 4-4.5"/></svg>Owner</span>
-        </label>
-        <label>
-          <input type="radio" name="accountRole" value="member">
-          <span><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="9" cy="7" r="3.5"/><path d="M2 20v-1.5C2 15.7 4.3 14 7 14h4c2.7 0 5 1.7 5 4.5V20m0-16.5a3.5 3.5 0 0 1 0 7m2 3.8c2.4.5 4 2 4 4.2V20"/></svg>Team member</span>
-        </label>
-      </fieldset>
+    <div id="roleList">
+      <button type="button" data-role="owner"><img src="/story/assets/shield.webp" alt=""><span>Business owner<small>Set spending rules and review requests.</small></span></button>
+      <button type="button" data-role="member"><img src="/story/assets/draft.webp" alt=""><span>Team member<small>Request resources for a project.</small></span></button>
+    </div>
+    <div id="accountFields" hidden>
+      <div class="account-modes" role="group" aria-label="Account action">
+        <button type="button" id="loginMode" aria-pressed="true">Sign in</button>
+        <button type="button" id="signupMode" aria-pressed="false">Sign up</button>
+      </div>
       <p id="accountHelp">Enter your email and password.</p>
       <form id="accountForm" method="post">
         <label id="nameRow" hidden>Your name<input id="accountName" autocomplete="name" minlength="2" maxlength="80" disabled></label>
@@ -387,7 +384,6 @@
         <label id="tokenRow" hidden>Owner setup token<input id="setupToken" type="password" maxlength="128" autocomplete="off" disabled></label>
         <button class="account-primary" type="submit"><svg aria-hidden="true"><use href="#enter-account"/></svg><span>Sign in</span></button>
       </form>
-      <button type="button" class="account-link" id="switchAccountMode">Create an owner account</button>
       <button type="button" class="account-link" id="migrateEmail" hidden>Add an email to an older owner account</button>
     </div>
     <p id="accountFeedback" role="status" aria-live="polite" hidden></p>

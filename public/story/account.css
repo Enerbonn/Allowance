@@ -20,7 +20,7 @@ body:has(#account[open]) { overflow: hidden }
 }
 .account-top { gap: 12px }
 .account-brand { display: inline-flex; align-items: center; gap: 7px; margin-right: auto; color: white; font-size: 18px; font-weight: 750; letter-spacing: -.04em; white-space: nowrap }
-.account-brand img { width: 38px; height: 38px; object-fit: contain }
+.account-brand img { width: 32px; height: 32px; object-fit: contain }
 #account button { gap: 8px; font-weight: 700; justify-content: center; min-height: 42px }
 #chooseRole { font-size: 14px; color: #dcecff }
 #chooseRole:hover { color: white }
