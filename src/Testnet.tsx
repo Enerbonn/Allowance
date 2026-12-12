@@ -171,10 +171,23 @@ export function TestnetPanel({ data, focus, addSupplier }: { data: { suppliers: 
     if (network.networkPassphrase !== TESTNET) throw new Error('Switch your wallet to Stellar Testnet.');
   }
 
-  async function connect() {
+  async function connect(reconnectOnly = false) {
     const kit = await getWalletKit();
-    const { address } = await kit.authModal();
+    const saved = state?.owner;
+    const restored = reconnectOnly && saved ? await restoreSavedWallet(saved) : '';
+    const address = restored || (await kit.authModal()).address;
+    if (reconnectOnly && address !== saved) {
+      throw new Error('Choose the saved account ending in ' + saved?.slice(-6) + ' in your wallet. To switch accounts, use step 1.');
+    }
     await checkTestnet(kit.selectedModule.productId);
+    if (address === saved) {
+      // Restoring signing access must not switch workspaces, clear amounts or submit a transfer.
+      const current = await getTestnetStatus();
+      if (current.owner !== address) throw new Error('The selected wallet changed. Refresh Connections and try again.');
+      setWallet(address);
+      setMessage('Owner wallet reconnected on Stellar Testnet.');
+      return;
+    }
     const selected: TestnetStatus = await api('/testnet/wallet', { address });
     setWallet(address);
     setProjectInput(selected.projectId);
@@ -188,8 +201,12 @@ export function TestnetPanel({ data, focus, addSupplier }: { data: { suppliers: 
     if (!state || wallet !== state.owner) throw new Error('Connect the active owner wallet first.');
     const kit = await getWalletKit();
     const current = await kit.fetchAddress();
-    if (current.address !== wallet) throw new Error('Your wallet account changed. Click Connect owner wallet to use it.');
-    await checkTestnet(kit.selectedModule.productId);
+    if (current.address !== wallet) {
+      setWallet('');
+      throw new Error('Your wallet account changed. Reconnect the saved owner wallet.');
+    }
+    try { await checkTestnet(kit.selectedModule.productId); }
+    catch (error) { setWallet(''); throw error; }
     if (kind === 'registerAgent') {
       await api('/testnet/agent-settings', { address: wallet, settings: {
         label: agentLabel,
@@ -198,6 +215,10 @@ export function TestnetPanel({ data, focus, addSupplier }: { data: { suppliers: 
       }});
     }
     const pending = await api('/testnet/prepare', { kind, amount: kind === 'defundEscrow' ? withdrawal : deposit });
+    if (pending.owner !== wallet || pending.networkPassphrase !== TESTNET || pending.kind !== kind) {
+      setWallet('');
+      throw new Error('The wallet or transaction changed. Refresh Connections before trying again.');
+    }
     setBusy('waiting for your approval in the wallet extension');
     const signed = await kit.signTransaction(pending.unsignedXdr, { networkPassphrase: pending.networkPassphrase, address: pending.owner });
     if (!signed.signedTxXdr) throw new Error('The wallet did not sign.');
@@ -254,7 +275,7 @@ export function TestnetPanel({ data, focus, addSupplier }: { data: { suppliers: 
     {state.deploymentChanged && <div className="notice" role="status"><ShieldCheck size={18}/><p><strong>Noir payment setup has changed.</strong> Your wallet and past receipts are saved. Refresh the setup, register your wallet, authorize Koa and add test funds on the updated contracts. Previous escrow funds stay on the earlier contracts and are not moved automatically. In Velo Gas Station, allow the new escrow address shown in step 4. Finish pending earlier payments before starting another.</p></div>}
     <ol className="testnet-steps">
       <li id="testnet-step-wallet">
-        <details className="connection-step"><summary>Owner wallet <small>{state.owner ? 'Wallet saved' : 'Choose a wallet'}</small></summary>
+        <details className="connection-step"><summary>Owner wallet <small>{connected ? 'Connected' : state.owner ? 'Saved · reconnect to sign' : 'Choose a wallet'}</small></summary>
         <p>Unlock your wallet extension, switch its network to <strong>Stellar Testnet</strong>, then connect the account that will own the team’s funds. Use this same account in Velo.</p>
         {nextStep?.target !== 'setup-connect' && <button id="setup-connect" className="secondary-btn" disabled={!!busy} onClick={() => void run('wallet connection', connect)}><Wallet size={15}/>{state.owner ? 'Connect or add wallet' : 'Connect owner wallet'}</button>}
         {state.wallets.length > 0 && <label>Saved wallet<select value={state.owner} disabled={!!busy} onChange={e => {const address=e.target.value;if(!address)return;void run('wallet switch',async()=>{
@@ -317,10 +338,10 @@ export function TestnetPanel({ data, focus, addSupplier }: { data: { suppliers: 
       </li>
       <li id="testnet-step-escrow">
         <details className="connection-step"><summary>Purchase funds <small>{balance===null ? 'Check balance' : 'View balance'}</small></summary>
-        <p>Noir escrow is where you set aside test XLM for eligible purchases. Add funds from your owner wallet or return unused funds to it. Approve each transfer in your wallet.</p>
+        <p>Move test XLM between your owner wallet and Noir escrow. You approve each transfer in your wallet.</p>
         <details className="payment-details"><summary>How to add or return test funds</summary>
           <ol className="payment-guide">
-            <li>Make sure your connected wallet has test XLM. If it is new, use the Friendbot link in step 1.</li>
+            <li>Unlock the saved account in this browser on Stellar Testnet. Select <strong>Reconnect wallet</strong> if prompted. For a new wallet, use the Friendbot link in step 1.</li>
             <li>Enter how much to set aside, select <strong>Review and add funds</strong>, and confirm in your wallet. Use <strong>Refresh balance</strong> to check what’s available.</li>
             <li>To take unused test XLM back, enter an amount under <strong>Amount to return</strong>, select <strong>Review and return funds</strong>, and confirm.</li>
           </ol>
@@ -328,7 +349,17 @@ export function TestnetPanel({ data, focus, addSupplier }: { data: { suppliers: 
         <p className="payment-step-status"><strong>{balance === null ? 'Balance unavailable' : balance > 0 ? 'Test funds available' : 'No test funds added'}</strong>
           {' · '}{balance === null ? (deviceRegistered ? 'Refresh the balance to check your funds.' : 'Complete wallet registration in step 2.') : `Last checked balance: ${balance} test XLM`}
         </p>
-        {!connected && <p>{walletHint}</p>}
+        {!connected && <div className="setup-next-action">
+          <div><strong>{state.owner ? 'Unlock your wallet to add or return funds' : 'Connect your owner wallet first'}</strong>
+            <p>{state.owner ? 'Select the account ending in ' + state.owner.slice(-6) + ' on Stellar Testnet in this browser.' : 'Choose a wallet on Stellar Testnet to start setup.'}</p>
+          </div>
+          <button type="button" className="primary-btn" disabled={!!busy} onClick={() => void run('wallet connection', () => connect(!!state.owner), 'escrow', 'Owner wallet connected on Stellar Testnet.')}>
+            <Wallet size={16}/>{busy === 'wallet connection' ? 'Connecting…' : state.owner ? 'Reconnect wallet' : 'Connect wallet'}
+          </button>
+        </div>}
+        {connected && !deviceRegistered && <p role="status">{!checks || checks.error
+          ? 'Refresh the balance to check your Noir registration.'
+          : 'Complete Noir registration in step 2 before adding or returning funds.'}</p>}
         <button id="setup-balance" className="text-btn" disabled={!!busy || !state.owner} onClick={() => void run('checking funds on Stellar Testnet', () => api('/testnet/inspect', {}), 'escrow', 'Balance check finished.') }><RefreshCw size={14}/>Refresh balance</button>
         <div className="testnet-actions">
           <label>Amount to add (test XLM)<input id="setup-deposit" inputMode="decimal" value={deposit} onChange={e => setDeposit(e.target.value)}/></label>

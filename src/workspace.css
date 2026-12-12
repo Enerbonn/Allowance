@@ -107,6 +107,19 @@
 .chat-sources { font-size:.8rem; margin-top:.6rem; }
 .chat-sources summary { cursor:pointer; }
 .chat-sources ul { margin:.35rem 0; padding-inline-start:1.2rem; }
+.draft-actions,.draft-summary,.retained-receipts>div { display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px;margin-top:12px; }
+.draft-card .draft-actions .primary-btn {margin-top:0}
+.draft-summary,.retained-receipts>div { justify-content:space-between;padding:12px 0;border-top:1px solid var(--border);overflow-wrap:anywhere; }
+.draft-summary>div { flex:1 1 190px;min-width:0; }
+.draft-summary small {display:block;margin-top:4px;color:#425575}
+.deletion-copy {overflow-wrap:anywhere;line-height:1.5}
+.deletion-copy p {margin:8px 0 16px}
+.shell button.text-btn.remove-record,.draft-summary button.remove-record { color:#ac313b;min-height:42px; }
+.shell button.primary-btn.confirm-removal {background:#ab2634;color:white}
+.shell button.primary-btn.confirm-removal:hover {background:#8e1d29}
+.retained-receipts {margin:16px 0;font-size:.9rem}
+.retained-receipts summary {cursor:pointer}
+.retained-receipts a {color:#2445bb;font-weight:650}
 
 .owner-setup:has(> .setup-overview) { padding: 0; }
 .setup-overview > summary {

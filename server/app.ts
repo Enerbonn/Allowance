@@ -81,6 +81,7 @@ export function createApp(store: Store, options: AppOptions = {}, dispatch?: exp
         return;
       }
       const raw = await ai.call({ agentInstructions: reviewInstructions, checks: store.checks(r), request: { title: r.title, purpose: r.purpose, amount: money(r.amount), currency: 'XLM', category: r.category, requester: assistantMember(store, store.get<Person>('people',r.requesterId)!), evidenceSupplied: !!(r.evidenceUrl || r.evidenceId), supplierTrust: store.supplierTrust(r), attachment: r.evidenceId ? 'File retained for human review; contents not inspected by the AI.' : null }, task: store.get('tasks', r.taskId), supplier: {name: store.get<Supplier>('suppliers', r.supplierId)?.name || r.supplierName || 'Not provided', referenceHost: r.evidenceUrl ? new URL(r.evidenceUrl).hostname : null}, policy: { description: store.policy().description, requireEvidence: store.policy().requireEvidence, perRequest: money(store.policy().perRequest), autoLimit: money(store.policy().autoLimit) } });
+      if (!store.request(r.id)) return;
       const result = validateReview(raw, ai.provider ?? undefined);
       aiConnected(result.model);
       const reviewed = store.setReview(r.id, { ...result, summary: redact(result.summary), reasoning: result.reasoning.map(redact), missingInformation: result.missingInformation.map(redact) });
@@ -97,7 +98,7 @@ export function createApp(store: Store, options: AppOptions = {}, dispatch?: exp
       }
     } catch (error) {
       aiFailed(error);
-      store.setReview(r.id, offlineReview());
+      if (store.request(r.id)) store.setReview(r.id, offlineReview());
     }
   }
   function startReview(r: SpendRequest) {
@@ -134,6 +135,8 @@ export function createApp(store: Store, options: AppOptions = {}, dispatch?: exp
       }));
     res.json({
       messages,
+      paymentHistory: store.removedPayments(isOwner ? undefined : p.id).map(({requesterId,amount,mode,status,receipt,committedAt}) =>
+        ({requesterId,amount,mode,status,receipt,committedAt})),
       person: publicMember(store, p),
       people: (isOwner ? store.people() : [p]).map(person => publicMember(store, person)),
       projects,

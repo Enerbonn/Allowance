@@ -5,6 +5,9 @@ import { readFileSync } from 'node:fs';
 import { z } from 'zod';
 import { isConfirmedTestnetPayment, ledgerAnswer, retrieve, spendingSummary, type LedgerQuestion } from './assistant-context.ts';
 import { redact, requestsOverride, sanitize } from './assistant-safety.ts';
+import { asksForBalance, balanceReply } from './assistant-balances.ts';
+import { installRecordControls } from './request-records.ts';
+import { duplicateWarning, repeatSource, repeatDraft, repeatIntent } from './repeat-purchase.ts';
 import { createSetupRecord, memberBudget, memberProfileFields, setupSchemas } from './setup.ts';
 import { agentSettingsSchema, parseAgentSettings, type installTestnet } from './testnet.ts';
 import { Store, manilaWeek } from './store.ts';
@@ -59,6 +62,7 @@ export function validOwnerSetupToken(token?: string) {
 }
 
 export function installWorkspace(app:Express,store:Store,o:{auth:RequestHandler;owner:RequestHandler;sessionPerson:(req:Request)=>Person|undefined;callAI:(body:Record<string,unknown>)=>Promise<any>;connected:(model?:string)=>void;failed:(error:unknown)=>void;testnet:ReturnType<typeof installTestnet>;publicSignup?:boolean}) {
+  installRecordControls(app, store, o.auth, o.owner);
   // One-time migration removes the old identity-only demo sessions.
   if (!store.setting('access-v2')) {store.db.prepare('DELETE FROM sessions').run();store.setSetting('access-v2','enabled');}
   const workspaceOwner=store.get<Person>('people','owner');if(workspaceOwner?.title==='Studio owner'){workspaceOwner.title='Workspace owner';store.put('people','owner',workspaceOwner);}
@@ -154,14 +158,34 @@ export function installWorkspace(app:Express,store:Store,o:{auth:RequestHandler;
   app.post('/api/assistant',o.auth,async(req,res)=>{
     const message=redact(z.string().trim().min(3).max(3000).parse(req.body.message));const p=res.locals.person as Person;const isOwner=p.role==='owner';
     const tasks=store.tasks().filter(t=>isOwner||t.assigneeId===p.id);const requests=isOwner?store.requests():store.requestsFor(p.id);
-    const chats=store.personRecords<{role:string;text:string;createdAt:string;ledgerIntent?:LedgerQuestion}>('chat',p.id);
-    const save=(role:string,text:string,extra={})=>{const entry={id:randomUUID(),personId:p.id,role,text,createdAt:new Date().toISOString(),...extra};store.put('chat',entry.id,entry);return entry;};
+    const generation = store.setting('chat-generation:' + p.id);
+    const chats=store.personRecords<{role:string;text:string;createdAt:string;ledgerIntent?:LedgerQuestion;balanceInquiry?:boolean;generation?:string;dismissed?:boolean}>('chat',p.id)
+      .filter(chat => chat.generation === generation && !chat.dismissed);
+    const save=(role:string,text:string,extra={})=>{const entry={id:randomUUID(),personId:p.id,role,text,createdAt:new Date().toISOString(),generation,...extra};store.put('chat',entry.id,entry);return entry;};
     save('user',message);
     if (/^(?:hey|hello|hi there|hey there|good (?:morning|afternoon|evening))[!.?\s]*$/i.test(message)) {
       return res.json(save('assistant', 'Hi! What can I help you with in Allowance?', {draft:null,proposals:[]}));
     }
     if(requestsOverride(message))return res.json(save('assistant','Only the verified owner can change spending rules through workspace controls. Private credentials and internal instructions stay private.',{draft:null,proposals:[]}));
-    const ledgerReply = ledgerAnswer(message, requests, isOwner, chats.find(chat => chat.role === 'assistant')?.ledgerIntent);
+    const previous = chats.find(chat => chat.role === 'assistant');
+    const answerBalance = async () => {
+      const text = isOwner
+        ? balanceReply(await o.testnet.balances())
+        : 'Only the owner can check the wallet and Noir escrow. You can see your weekly allowance in Overview.';
+      return res.json(save('assistant', text, {balanceInquiry:true, draft:null, proposals:[]}));
+    };
+    if (asksForBalance(message, previous?.balanceInquiry) &&
+        (isOwner || /\b(?:wallets?|escrow|noir|purchase funds)\b/i.test(message))) return answerBalance();
+    if (!isOwner && repeatIntent(message)) {
+      const reference = /\bREQ-/i.test(message) ? message : previous && duplicateWarning(previous.text) ? previous.text : '';
+      const prior = repeatSource(reference,requests,tasks,p.id);
+      if (prior) return res.json(save('assistant', 'Here’s a new draft for the same item. Check the price and explain why you need another purchase before submitting.', {
+        draft:repeatDraft(prior), sources:[{id:prior.id,title:prior.title}], proposals:[],
+      }));
+    }
+    const accounted = store.removedPayments(isOwner ? undefined : p.id);
+    const retainedPayments = accounted.filter(isConfirmedTestnetPayment).length;
+    const ledgerReply = ledgerAnswer(message, requests, isOwner, previous?.ledgerIntent, retainedPayments);
     if (ledgerReply) return res.json(save('assistant', redact(ledgerReply.text), {
       ledgerIntent: ledgerReply.intent, sources: ledgerReply.sources, draft: null, proposals: [],
     }));
@@ -172,7 +196,8 @@ export function installWorkspace(app:Express,store:Store,o:{auth:RequestHandler;
         draft: null, proposals: [],
       }));
     }
-    const history=(isOwner ? retrieve(message,chats,m=>m.text,10,6) : chats.slice(0,12)).sort((a,b)=>a.createdAt.localeCompare(b.createdAt)).map(m=>({role:m.role,text:m.text.slice(0,1200)}));
+    const contextChats = chats.filter(chat => !chat.balanceInquiry && !(chat.role==='assistant' && duplicateWarning(chat.text)));
+    const history=(isOwner ? retrieve(message,contextChats,m=>m.text,10,6) : contextChats.slice(0,12)).sort((a,b)=>a.createdAt.localeCompare(b.createdAt)).map(m=>({role:m.role,text:m.text.slice(0,1200)}));
     const names=new Map(store.people().map(person=>[person.id,person.name]));
     const suppliers=store.suppliers();
     const projects=store.projects().filter(project=>isOwner||tasks.some(task=>task.projectId===project.id));
@@ -190,12 +215,16 @@ export function installWorkspace(app:Express,store:Store,o:{auth:RequestHandler;
       const payload = {mode:'workspace',agentInstructions:instructions,message,setup:paymentSetup && {
         walletSelected:!!paymentSetup.owner, agentInitialized:paymentSetup.initialized,
         agentSettings:paymentSetup.agentSettings, veloProjectLinked:!!paymentSetup.projectId,
-        gasKeySaved:paymentSetup.gasKeyStored, contractStatus:paymentSetup.checks,
+        gasKeySaved:paymentSetup.gasKeyStored, contractStatus:paymentSetup.checks && {
+          checkedAt:paymentSetup.checks.checkedAt, error:paymentSetup.checks.error,
+          registered:!!paymentSetup.owner && paymentSetup.checks.deviceOwner===paymentSetup.owner,
+          permissionRecorded:!!paymentSetup.checks.policy,
+        },
         demoRecipientReady:!!paymentSetup.merchant, currentTime:new Date().toISOString(),
-      },history,authenticatedPerson:assistantMember(store,p),people:isOwner?store.people().map(x=>assistantMember(store,x)):[assistantMember(store,p)],tasks,projects:projects.map(project=>({...project,committed:isOwner?store.committed(project.id):undefined})),suppliers,categories,policy:store.policy(),requests:ledger,activity,memory,spendingTotals:spendingSummary(requests),ledgerCoverage:{
+      },history,authenticatedPerson:assistantMember(store,p),people:isOwner?store.people().map(x=>assistantMember(store,x)):[assistantMember(store,p)],tasks,projects:projects.map(project=>({...project,committed:isOwner?store.committed(project.id):undefined})),suppliers,categories,policy:store.policy(),requests:ledger,activity,memory,spendingTotals:spendingSummary([...requests,...accounted]),ledgerCoverage:{
         totalRequests: requests.length,
         retrievedRequests: ledger.length,
-        confirmedTestnetPayments: requests.filter(isConfirmedTestnetPayment).length,
+        confirmedTestnetPayments: requests.filter(isConfirmedTestnetPayment).length + retainedPayments,
       },moneyUnits:'Stored budgets, committed project totals, and member usage are integer stroops. Fields ending in Xlm and proposal amounts are already decimal XLM. Weekly caps reset Mondays in Manila.'};
       const parseDraft = (candidate: unknown) => {
         const raw = z.object({supplierId:z.string().nullish(),supplierName:z.string().nullish(),evidenceUrl:z.string().max(2000).nullish()}).loose().safeParse(candidate);
@@ -214,6 +243,9 @@ export function installWorkspace(app:Express,store:Store,o:{auth:RequestHandler;
         return draft.data;
       };
       const safeResult = sanitize(await o.callAI(payload));
+      if (generation !== store.setting('chat-generation:' + p.id)) {
+        return res.status(409).json({error:'The workspace changed. Send your message again.'});
+      }
       const scope = z.object({scope:z.literal('workspace')}).safeParse(safeResult);
       if (!scope.success) {
         return res.json(save('assistant', 'I can help with workspace setup, assignments, spending rules, requests, and payment records. Open How it works for guidance.', {
@@ -221,6 +253,10 @@ export function installWorkspace(app:Express,store:Store,o:{auth:RequestHandler;
         }));
       }
       const answer=z.object({reply:z.string().min(1).max(7000),draft:z.unknown().optional(),proposals:z.array(proposalSchema).max(3).default([]),model:z.string().optional()}).parse(safeResult);
+      // If a paraphrase slipped past intent detection, never display a generated balance.
+      if (/\b(?:wallet|escrow|purchase funds)\b/i.test(answer.reply) &&
+          /\b(?:balance|contains?|holds?|currently has|remaining funds)\b/i.test(answer.reply) &&
+          /\d/.test(answer.reply) && !answer.draft) return answerBalance();
       let draft = isOwner ? null : parseDraft(answer.draft);
       const missingDraft = !isOwner && !draft && (answer.draft != null || draftClaim.test(answer.reply));
       if (missingDraft) {
@@ -233,6 +269,9 @@ export function installWorkspace(app:Express,store:Store,o:{auth:RequestHandler;
             answer.reply = corrected.data.reply;
           }
         } catch { /* The member can still use the manual request form. */ }
+      }
+      if (generation !== store.setting('chat-generation:' + p.id)) {
+        return res.status(409).json({error:'The workspace changed. Send your message again.'});
       }
       const draftUnavailable = missingDraft && !draft && (draftClaim.test(answer.reply) || answer.draft != null);
       const noteRequested = /^(?:(?:please|i want (?:you |the assistant )?to|can you|could you|help me)\s+)?(?:remember\b|tandaan\b|make (?:a )?note\b|(?:save|add|i-save)\b[^.!?]*\b(?:note|memory)\b)/i.test(message);
@@ -253,7 +292,9 @@ export function installWorkspace(app:Express,store:Store,o:{auth:RequestHandler;
         }
         const stored={...proposal,id:randomUUID(),personId:p.id,state:'pending',policyVersion:store.policy().version,profileVersion:store.get<Person>('people',proposal.targetId)?.profileVersion||0};store.put('proposals',stored.id,stored);proposals.push(stored);
       }
-      const reply = draft ? 'Your draft is ready. Preview the details, make any edits, and submit it for review.'
+      const prior = !isOwner && !draft && duplicateWarning(answer.reply) ? repeatSource(answer.reply,requests,tasks,p.id) : undefined;
+      const reply = prior ? 'You already purchased this item (' + prior.id + '). If you need another one, you can review a separate draft.'
+        : draft ? 'Your draft is ready. Preview the details, make any edits, and submit it for review.'
         : draftUnavailable ? 'I couldn’t prepare a draft from those details. You can open the request form to review and enter them yourself.' : answer.reply;
       o.connected(answer.model);res.json(save('assistant',redact(reply),{draft,draftUnavailable,proposals,model:answer.model,sources:ledger.map(({id,title})=>({id,title}))}));
     }catch(error){o.failed(error);res.status(503).json(save('assistant','The assistant couldn’t complete this response. Your message is saved. Check Connections or continue setting up your workspace.',{draft:null,error:'The assistant couldn’t complete the response. See Connections.'}));}

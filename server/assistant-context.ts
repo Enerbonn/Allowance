@@ -2,11 +2,11 @@ import { money, type SpendRequest } from './domain.ts';
 
 export type LedgerQuestion = 'requestCount' | 'requestList' | 'testnetPayments' | 'requestAndPaymentCount';
 
-export function isConfirmedTestnetPayment(record: SpendRequest) {
+export function isConfirmedTestnetPayment(record: Pick<SpendRequest,'status'|'mode'|'receipt'>) {
   return record.status === 'paid' && record.mode === 'testnet' && Boolean(record.receipt);
 }
 
-export function ledgerAnswer(message: string, records: SpendRequest[], isOwner: boolean, previous?: LedgerQuestion) {
+export function ledgerAnswer(message: string, records: SpendRequest[], isOwner: boolean, previous?: LedgerQuestion, retainedPayments = 0) {
   const question = message.toLowerCase().replace(/[’]/g, "'").replace(/[?!.,]+/g, ' ').replace(/\s+/g, ' ').trim();
   let intent: LedgerQuestion | undefined;
   if (/^how many (?:purchase )?requests (?:are there|are recorded|do we have) and how many (?:payments )?(?:actually )?settled on testnet$/.test(question)) {
@@ -26,8 +26,8 @@ export function ledgerAnswer(message: string, records: SpendRequest[], isOwner: 
 
   const scope = isOwner ? 'in this workspace' : 'visible to your account';
   const count = `${records.length} purchase request${records.length === 1 ? '' : 's'}`;
-  const paid = records.filter(isConfirmedTestnetPayment);
-  const settled = `${paid.length} confirmed Testnet payment${paid.length === 1 ? '' : 's'}`;
+  const paid = records.filter(isConfirmedTestnetPayment).length + retainedPayments;
+  const settled = `${paid} confirmed Testnet payment${paid === 1 ? '' : 's'}`;
   if (intent === 'requestList') {
     const visible = records.slice(0, 20);
     const list = visible.map(record => `${record.title} (${record.id})`).join(', ');

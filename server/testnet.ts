@@ -9,6 +9,7 @@ import {Store} from './store.ts';
 import {dataDirectory, protect, protectedStorageReady, unprotect, workspaceStorage} from './protected-storage.ts';
 import { z } from 'zod';
 import {money,units,type SpendRequest,type Supplier} from './domain.ts';
+import {readTestnetBalances} from './assistant-balances.ts';
 
 export const LEGACY_CONTRACTS={deviceRegistry:'CB4DPMGOA374JIB2ZVD4AHW5GJKQUYNOFGRYNOJ75EFH2KCJSMHOWIRA',agentRegistry:'CBTDMJVCFQDIVWZBKAKZ2FQ3UEJNAAUFYCTJ3E4ON2MYXPLPSIXQ25JZ',paymentEscrow:'CA5S4S7QGHJHJWVJBYL3CXZXZTNGKXMNZVDAEQNN7NUXFP4D7BYK7HIX'};
 // Handbook deployment, also built into @noirx402/agent-sdk 0.3.0.
@@ -60,7 +61,7 @@ export function matchesAuthorizationReceipt(result:rpc.Api.GetTransactionRespons
     scValToNative(body.data())===BigInt(expected.amount);
  });
 }
-function settled(op: {state:string;result?:{status:string};authorizationProofHash?:string;claimHash?:string}) {
+export function settled(op: {state:string;result?:{status:string};authorizationProofHash?:string;claimHash?:string}) {
  return op.state==='authorization_failed'||(op.state==='claimed'&&(op.result?.status!=='claimed'||!!(op.authorizationProofHash&&op.claimHash)));
 }
 function sponsorshipFailure(error: unknown) {
@@ -169,7 +170,8 @@ export function installTestnet(app:Express,store:Store,auth:RequestHandler,owner
     const binding = store.get<{merchant: string}>('testnet-supplier', c.owner + ':' + s.id);
     return s.approved && c.merchant && (binding?.merchant || s.destination) === c.merchant;
   }).map(s => s.id);
-  const cached=store.get('testnet-checks',c.owner)||(legacy()?.owner===c.owner?store.get('testnet','checks'):null)||null;
+  type Checks = Awaited<ReturnType<typeof inspect>>;
+  const cached=store.get<Checks>('testnet-checks',c.owner)||(legacy()?.owner===c.owner?store.get<Checks>('testnet','checks'):null)||null;
   const saved=store.get<WalletConfig>('testnet-wallet',c.owner)||(legacy()?.owner===c.owner?legacy():null);
   const deploymentChanged=!!saved && !sameContracts(saved.contracts);
   return {...c,deploymentChanged,wallets:savedWallets(),projectId:active.projectId,gasStationUrl:active.projectId?`https://www.velo-build.dev/projects/${active.projectId}/gas`:'',initialized:!!c.agent,gasKeyStored:!!availableGasPath(active),agentSettings:agentSettings(c),boundSuppliers,network:'Stellar Testnet',checks:currentContractChecks(cached)?cached:null,operations:store.list<any>('chain-operations').map(({signedXdr,...v})=>v)};
@@ -453,5 +455,12 @@ export function installTestnet(app:Express,store:Store,auth:RequestHandler,owner
   const op=await approveRequest(String(req.params.id),res.locals.person.name,String(req.body?.note||''));
   res.status(settled(op)?200:202).json(op);
  });
- return { approveRequest, saveAgentSettings, setupStatus: safeStatus, paymentProgress };
+ async function balances() {
+  const selected = config();
+  const result = await readTestnetBalances(noir, selected);
+  const current = config();
+  if (selected.owner !== current.owner || selected.deviceHash !== current.deviceHash) return null;
+  return result;
+ }
+ return { approveRequest, saveAgentSettings, setupStatus: safeStatus, paymentProgress, balances };
 }

@@ -27,7 +27,7 @@ export function PurchaseOutcome({ request, events }: { request: Purchase; events
     {request.status === 'declined' && decline && <p>{decline.title === 'Assistant declined request'
       ? 'Declined automatically by Koa' : 'Declined by ' + decline.actor}</p>}
     {claim && <a href={'https://stellar.expert/explorer/testnet/tx/' + claim} target="_blank" rel="noreferrer">
-      View recipient claim <ExternalLink size={14} aria-hidden="true"/>
+      View Testnet receipt <ExternalLink size={14} aria-hidden="true"/>
     </a>}
   </section>;
 }

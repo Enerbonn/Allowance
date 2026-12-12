@@ -1,5 +1,5 @@
 import { DatabaseSync } from 'node:sqlite';
-import { randomUUID, randomBytes } from 'node:crypto';
+import { createHash, randomUUID, randomBytes } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { GEMINI_PROVIDER, money, policyChecks, SCALE, type Policy, type Person, type Project, type Task, type Supplier, type SpendRequest, type Event, type Review } from './domain.ts';
@@ -81,17 +81,22 @@ export class Store {
     this.db.prepare('INSERT INTO events VALUES(?,?)').run(e.id, JSON.stringify(e)); return e;
   }
   committed(projectId: string, excluding?: string) { const r = this.db.prepare("SELECT COALESCE(SUM(amount),0) total FROM commitments WHERE project_id=? AND state IN ('reserved','paid') AND request_id<>?").get(projectId, excluding ?? '') as { total: number }; return r.total; }
+  removedPayments(personId?: string) {
+    type Entry = Pick<SpendRequest,'requesterId'|'mode'|'amount'|'receipt'|'committedAt'> & {status:'paid'};
+    return this.list<Entry>('payment-accounting').filter(row => !personId || row.requesterId === personId);
+  }
   memberSpent(personId: string, excluding = '') {
     const row = this.db.prepare(`SELECT COALESCE(SUM(json_extract(data,'$.amount')),0) AS total FROM requests
       WHERE json_extract(data,'$.requesterId')=? AND id<>? AND json_extract(data,'$.status') IN ('paid','authorized')`).get(personId, excluding) as {total:number};
-    return row.total;
+    return row.total + this.removedPayments(personId).reduce((sum,row)=>sum+row.amount,0);
   }
   weeklySpent(personId: string, excluding = '', now = new Date()) {
     const { start, end } = manilaWeek(now);
     const row = this.db.prepare(`SELECT COALESCE(SUM(c.amount),0) AS total FROM commitments c JOIN requests r ON r.id=c.request_id
       WHERE c.state IN ('paid','reserved') AND c.request_id<>? AND json_extract(r.data,'$.requesterId')=?
       AND json_extract(r.data,'$.committedAt')>=? AND json_extract(r.data,'$.committedAt')<?`).get(excluding, personId, start, end) as {total:number};
-    return row.total;
+    return row.total + this.removedPayments(personId).reduce((sum,row)=>
+      row.committedAt && row.committedAt >= start && row.committedAt < end ? sum + row.amount : sum,0);
   }
   supplierTrust(r: Pick<SpendRequest, 'supplierId' | 'category' | 'evidenceUrl'>) {
     const supplier = this.get<Supplier>('suppliers', r.supplierId);
@@ -112,7 +117,13 @@ export class Store {
     return 'owner-review';
   }
   checks(r: SpendRequest) { const p = this.get<Person>('people', r.requesterId)!; const weekly = p.weeklyBudget === undefined ? undefined : Math.max(0, p.weeklyBudget-this.weeklySpent(p.id,r.id)); return [...policyChecks(r, p, this.get<Task>('tasks', r.taskId), this.get<Project>('projects', r.projectId), this.policy(), this.committed(r.projectId, r.id)), {label:'Member allowance',pass:p.budget === undefined || this.memberSpent(p.id,r.id)+r.amount<=p.budget,detail:p.budget === undefined ? 'Workspace limits apply.' : `${money(Math.max(0,p.budget-this.memberSpent(p.id,r.id)))} XLM of this member’s total allowance remains.`}, {label:'Member weekly cap',pass:weekly === undefined || r.amount <= weekly,detail:weekly === undefined ? 'No separate weekly cap.' : `${money(weekly)} XLM remains under the member’s weekly cap (Manila time).`}, {label:'Member purchasing categories',pass:!p.allowedCategories || p.allowedCategories.includes(r.category),detail:'The member’s permitted categories also apply.'}]; }
+  retireSubmission(key:string) {
+    this.put('retired-submission',createHash('sha256').update(key).digest('hex'),true);
+  }
   create(r: SpendRequest) {
+    if (this.get('retired-submission',createHash('sha256').update(r.idempotencyKey).digest('hex'))) {
+      throw new Error('This draft or request was deleted. Start a new request.');
+    }
     const prior = this.db.prepare('SELECT data FROM requests WHERE idempotency=?').get(r.idempotencyKey) as { data: string } | undefined;
     if (prior) { const old = JSON.parse(prior.data) as SpendRequest; if (old.requesterId !== r.requesterId) throw new Error('Request key belongs to another member.'); return { request: old, duplicate: true }; }
     this.db.prepare('INSERT INTO requests VALUES(?,?,?)').run(r.id, r.idempotencyKey, JSON.stringify(r));

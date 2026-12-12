@@ -1,3 +1,5 @@
+import { duplicateWarning, repeatSource, repeatDraft } from '../server/repeat-purchase';
+import { Trash2 } from 'lucide-react';
 import { useMobilePanel } from './use-mobile-panel';
 import { PurchaseOutcome } from './PurchaseOutcome';
 import {ConnectionNotice} from './ConnectionNotice';
@@ -18,9 +20,9 @@ import type { SpendRequest, Person, Policy, Project, Task, Supplier, Event, Chec
 
 type RequestItem = SpendRequest & { checks: PolicyCheck[]; paymentProgress?: {canCheck:boolean;label:string;detail:string} };
 type Draft = { draftId?: string; supplierName?: string; title: string; taskId: string; supplierId: string; category: string; amount: string; purpose: string; evidenceUrl: string };
-type ChatMessage = { id: string; role: string; text: string; model?: string; showHelp?: boolean; draftUnavailable?: boolean; draft?: Draft | null; proposals?: any[]; sources?: {id:string;title:string}[] };
+type ChatMessage = { dismissed?: boolean; id: string; role: string; text: string; model?: string; showHelp?: boolean; draftUnavailable?: boolean; draft?: Draft | null; proposals?: any[]; sources?: {id:string;title:string}[] };
 type MemberRecord = Person & {weeklySpent:number; weeklyResetAt:string};
-type Data = { messages: ChatMessage[]; person: MemberRecord; people: MemberRecord[]; projects: (Project & { committed: number })[]; tasks: Task[]; suppliers: Supplier[]; policy: Policy; requests: RequestItem[]; events: Event[]; categories: string[]; ai: { provider: string | null; connected: boolean; model: string | null; lastChecked: string | null; message: string }; integrations: { payments: string; wallet: boolean; velo: boolean; noir: boolean; sampleWorkspace: boolean } };
+type Data = { paymentHistory?: Pick<SpendRequest,'requesterId'|'amount'|'mode'|'status'|'receipt'|'committedAt'>[]; messages: ChatMessage[]; person: MemberRecord; people: MemberRecord[]; projects: (Project & { committed: number })[]; tasks: Task[]; suppliers: Supplier[]; policy: Policy; requests: RequestItem[]; events: Event[]; categories: string[]; ai: { provider: string | null; connected: boolean; model: string | null; lastChecked: string | null; message: string }; integrations: { payments: string; wallet: boolean; velo: boolean; noir: boolean; sampleWorkspace: boolean } };
 const amount = (n: number) => new Intl.NumberFormat('en-US', { maximumFractionDigits: 7 }).format(n / 1e7);
 const relative = (date: string) => { const m = Math.floor((Date.now() - new Date(date).getTime()) / 60000); return m < 1 ? 'Just now' : m < 60 ? `${m}m ago` : m < 1440 ? `${Math.floor(m / 60)}h ago` : new Date(date).toLocaleDateString('en', { month: 'short', day: 'numeric' }); };
 const statusLabels: Record<string, string> = { needs_review: 'Needs review', analyzing: 'Reviewing', paid: 'Paid', blocked: 'Blocked by policy', authorized: 'Payment pending', payment_failed: 'Payment failed', declined: 'Declined', cancelled: 'Cancelled' };
@@ -148,8 +150,9 @@ function App() {
   const project = data?.projects.find(p => p.id === projectId);
   const request = data?.requests.find(r => r.id === selected && (!projectId || (project && r.projectId === projectId)));
   const reviewCount = data?.requests.filter(r => r.status === 'needs_review').length || 0;
-  const paidTestnet = data?.requests.reduce((sum,r)=>sum+(r.status==='paid' && r.mode==='testnet' ? r.amount : 0),0) ?? 0;
-  const paidDemo = data?.requests.reduce((sum,r)=>sum+(r.status==='paid' && r.mode==='simulated' ? r.amount : 0),0) ?? 0;
+  const payments = [...(data?.requests ?? []), ...(data?.paymentHistory ?? [])];
+  const paidTestnet = payments.reduce((sum,r)=>sum+(r.status==='paid' && r.mode==='testnet' ? r.amount : 0),0) ?? 0;
+  const paidDemo = payments.reduce((sum,r)=>sum+(r.status==='paid' && r.mode==='simulated' ? r.amount : 0),0) ?? 0;
   const reservedAmount = data?.requests.reduce((sum, r) => sum + (r.status === 'authorized' ? r.amount : 0), 0) ?? 0;
   const totalBudget = data?.projects.reduce((a, p) => a + Math.min(p.budget, data.policy.projectLimit), 0) || 0;
   useMobilePanel(mobileNav,'#workspace-navigation',760,()=>setMobileNav(false));
@@ -273,7 +276,7 @@ function App() {
           {owner && data.people.some(person => person.role === 'member') && <TeamSpending data={data}/>}
         </details>
       </>}
-      {page === 'Requests' && <>{projectId && !project ? <p role="status">Project unavailable.</p> : selected && !request ? <p role="status">Request unavailable.</p> : null}<div className="page-heading"><div><h1>{project ? project.name + ' requests' : 'Requests'}</h1><p>{owner ? 'Review team purchases and track payments.' : 'Track your requests from submission to payment.'}</p></div>{!owner && <button className="primary-btn" onClick={() => { setDraft(null); setModal('new'); }}><Plus size={17}/>New request</button>}</div><div className="filter-bar"><div className="tabs" role="group" aria-label="Request status">{[['all', 'All requests'], ['needs_review', 'Needs review'], ['paid', 'Completed'], ['blocked', 'Blocked'], ['declined','Declined'], ['authorized','Payment pending']].map(([id, label]) => <button key={id} aria-pressed={filter===id} className={filter === id ? 'active' : ''} onClick={() => setFilter(id)}>{label}{id === 'needs_review' && <span>{reviewCount}</span>}</button>)}</div><select aria-label="Filter by project" value={projectFilter} onChange={e => e.target.value ? showProject(e.target.value) : navigate('Requests')}><option value="">All projects</option>{data.projects.map(p => <option value={p.id} key={p.id}>{p.name}</option>)}</select></div><RequestTable data={data} requests={data.requests.filter(r => (filter === 'all' || r.status === filter) && (!projectFilter || r.projectId === projectFilter) && `${r.title} ${r.id} ${r.purpose}`.toLowerCase().includes(search.toLowerCase()))} selected={selected} onSelect={id => showRequest(id, project?.id)}/></>}
+      {page === 'Requests' && <>{projectId && !project ? <p role="status">Project unavailable.</p> : selected && !request ? <p role="status">Request unavailable.</p> : null}<div className="page-heading"><div><h1>{project ? project.name + ' requests' : 'Requests'}</h1><p>{owner ? 'Review team purchases and track payments.' : 'Track your requests from submission to payment.'}</p></div>{owner && <ManageDrafts data={data} refresh={load}/>}{!owner && <button className="primary-btn" onClick={() => { setDraft(null); setModal('new'); }}><Plus size={17}/>New request</button>}</div><div className="filter-bar"><div className="tabs" role="group" aria-label="Request status">{[['all', 'All requests'], ['needs_review', 'Needs review'], ['paid', 'Completed'], ['blocked', 'Blocked'], ['declined','Declined'], ['authorized','Payment pending']].map(([id, label]) => <button key={id} aria-pressed={filter===id} className={filter === id ? 'active' : ''} onClick={() => setFilter(id)}>{label}{id === 'needs_review' && <span>{reviewCount}</span>}</button>)}</div><select aria-label="Filter by project" value={projectFilter} onChange={e => e.target.value ? showProject(e.target.value) : navigate('Requests')}><option value="">All projects</option>{data.projects.map(p => <option value={p.id} key={p.id}>{p.name}</option>)}</select></div><RequestTable data={data} requests={data.requests.filter(r => (filter === 'all' || r.status === filter) && (!projectFilter || r.projectId === projectFilter) && `${r.title} ${r.id} ${r.purpose}`.toLowerCase().includes(search.toLowerCase()))} selected={selected} onSelect={id => showRequest(id, project?.id)}/>{!projectId && <RetainedReceipts data={data}/>}</>}
       {page === 'Assistant' && <AssistantPage data={data} title={assistantTitle} onDraft={d => { setDraft(d); setModal('new'); }} refresh={load} openSetup={openSetup} onHelp={() => setModal('help')} onRequest={id => { setSearch(''); setFilter('all'); showRequest(id); }}/> }
       {page === 'Projects' && <><div className="page-heading"><div><h1>Projects</h1><p>{owner ? 'Manage project budgets and assign work.' : 'Find your assignments and related purchases.'}</p></div>{owner && <button className="primary-btn" onClick={() => setModal('projects')}><Plus size={16}/>New project</button>}</div><div className="project-grid large">{!data.projects.length && <p className="empty-state">{owner ? 'Create your first project to allocate a budget.' : 'Your projects appear when your owner assigns work.'}</p>}{data.projects.map((p, i) => <ProjectCard key={p.id} p={p} i={i} tasks={data.tasks.filter(t=>t.active && t.projectId===p.id).length} limit={data.policy.projectLimit} onClick={() => showProject(p.id)}/>)}</div><div className="section-head"><h2>Assigned work</h2>{owner && <button className="secondary-btn" onClick={() => setModal(taskSetup)}><Plus size={14}/>{taskSetup==='projects' ? 'Create a project first' : taskSetup==='people' ? 'Add a member first' : 'Assign task'}</button>}</div><div className="surface-list assigned-work">{!data.tasks.length && <p className="empty-state">{owner ? 'Assign a task so a member can request a purchase.' : 'Ask your owner to assign your first task.'}</p>}{data.tasks.map(t => <div className="task-row" key={t.id}><span className="task-mark"><FolderOpen size={19}/></span><span><strong>{t.title}</strong><p>{t.description}</p><small>{data.projects.find(p => p.id === t.projectId)?.name}</small></span><small className="task-assignee">{data.people.find(p => p.id === t.assigneeId)?.name}</small></div>)}</div></>}
       {page === 'Team' && <TeamConsole data={data} refresh={load} add={()=>setModal('people')} ask={text=>{sessionStorage.setItem('assistant-prefill',text);navigate('Assistant');}}/>}
@@ -282,7 +285,7 @@ function App() {
       {page === 'Connections' && <Connections data={data} busy={busy} test={() => run('ai', () => api('/ai/test', { method: 'POST' }), 'Assistant connection verified.')}>
         {owner && <TestnetPanel data={data} focus={paymentStep} addSupplier={() => setModal('suppliers')}/>}
       </Connections>}
-    </main>{request && ['Overview', 'Requests'].includes(page) && <RequestDetail data={data} request={request} busy={busy} close={() => go(project ? projectRequestsPath(project.id) : pagePath('Requests'), true)} action={(a, note) => run('decision', () => api(`/requests/${request.id}/${request.mode==='testnet'&&a==='approve'?'testnet':'decision'}`, { method: 'POST', body: JSON.stringify({ action: a, note }) }), a === 'approve' ? (request.mode==='testnet'?'Testnet operation updated. Check settlement status.':'Testnet payments use the authorized wallet.') : 'Request declined.')} retry={() => run('review', () => api(`/requests/${request.id}/review`, { method: 'POST' }))} cancel={() => run('cancel', () => api(`/requests/${request.id}/cancel`, { method: 'POST' }), 'Request cancelled.')}/>}</div></div>
+    </main>{request && ['Overview', 'Requests'].includes(page) && <RequestDetail refresh={load} data={data} request={request} busy={busy} close={() => go(project ? projectRequestsPath(project.id) : pagePath('Requests'), true)} action={(a, note) => run('decision', () => api(`/requests/${request.id}/${request.mode==='testnet'&&a==='approve'?'testnet':'decision'}`, { method: 'POST', body: JSON.stringify({ action: a, note }) }), a === 'approve' ? (request.mode==='testnet'?'Testnet operation updated. Check settlement status.':'Testnet payments use the authorized wallet.') : 'Request declined.')} retry={() => run('review', () => api(`/requests/${request.id}/review`, { method: 'POST' }))} cancel={() => run('cancel', () => api(`/requests/${request.id}/cancel`, { method: 'POST' }), 'Request cancelled.')}/>}</div></div>
     {toast && <div className="toast" role="status"><CheckCircle2 size={18}/>{toast}<button aria-label="Dismiss notification" onClick={() => setToast('')}><X size={15}/></button></div>}
     {modal && ['people','projects','tasks','suppliers'].includes(modal) && <SetupRecord kind={modal} data={data} close={() => setModal(null)} saved={async () => { await load(); setModal(null); setToast('Workspace updated.'); }}/>}
     {modal === 'identity' && <Modal title="Your verified session" onClose={()=>setModal(null)}><p>Signed in as <strong>{data.person.name}</strong> · {data.person.title}</p><p>Sign-in email: {data.person.email}</p><button className="secondary-btn" onClick={async()=>{try { await api('/session',{method:'DELETE'}); window.location.replace('/'); } catch (e) { setError((e as Error).message); setModal(null); }}}>Sign out</button></Modal>}
@@ -323,7 +326,7 @@ function ReviewQueue({ data, open, all }: { data: Data; open: (id: string) => vo
 
 function TeamSpending({ data }: { data: Data }) {
   const paidByMember = new Map<string, number>();
-  for (const request of data.requests) {
+  for (const request of [...data.requests, ...(data.paymentHistory ?? [])]) {
     if (request.status === 'paid' && request.mode === 'testnet') {
       paidByMember.set(request.requesterId, (paidByMember.get(request.requesterId) || 0) + request.amount);
     }
@@ -356,7 +359,7 @@ function SpendingMonitor({data,openEscrow}:{data:Data;openEscrow:()=>void}) {
     void getTestnetStatus().then(value=>{if(active)setChain(value);}).catch(()=>{if(active)setUnavailable(true);});
     return ()=>{active=false;};
   },[owner,data.requests]);
-  const sum=(status:SpendRequest['status'],mode:SpendRequest['mode'])=>amount(data.requests.reduce((n,r)=>n+(r.status===status&&r.mode===mode?r.amount:0),0));
+  const sum=(status:SpendRequest['status'],mode:SpendRequest['mode'])=>amount([...data.requests,...(data.paymentHistory ?? [])].reduce((n,r)=>n+(r.status===status&&r.mode===mode?r.amount:0),0));
   const check=chain?.checks;
   const expiry=check?.policy?.expiresAt;
   const confirmed=check&&!check.error&&check.deviceOwner===chain?.owner;
@@ -378,7 +381,7 @@ function RequestTable({ data, requests, selected, onSelect }: { data: Data; requ
 }
 function ProjectCard({ p, i, limit, tasks, onClick }: { p: Project & { committed: number }; i: number; limit: number; tasks:number; onClick: () => void }) { const cap = Math.min(p.budget, limit); return <button className={`project-card project-${i}`} onClick={onClick}><div className="project-card-top"><span className="project-monogram">{i % 2 === 0 ? <FolderOpen size={21}/> : <Layers3 size={21}/>}</span><ArrowUpRight size={17}/></div><h3>{p.name}</h3><small className="project-assignments">{tasks} active {tasks===1?'assignment':'assignments'}</small><p>{p.description}</p><div className="project-budget"><strong>{amount(Math.max(0, cap - p.committed))} <small>XLM left</small></strong><span>{amount(p.committed)} committed</span></div><div className="progress"><span style={{ width: `${Math.min(100, p.committed / Math.max(1, cap) * 100)}%` }}/></div><span className="project-route">View requests <ArrowRight size={13}/></span></button>; }
 
-function RequestDetail({ data, request: r, busy, close, action, retry, cancel }: { data: Data; request: RequestItem; busy: string; close: () => void; action: (a: string, note: string) => Promise<void>; retry: () => Promise<void>; cancel: () => Promise<void> }) {
+function RequestDetail({ data, request: r, busy, close, action, retry, cancel, refresh }: { refresh: () => Promise<void>; data: Data; request: RequestItem; busy: string; close: () => void; action: (a: string, note: string) => Promise<void>; retry: () => Promise<void>; cancel: () => Promise<void> }) {
   const [note, setNote] = useState(''); const [tab, setTab] = useState('Details');
   useEffect(() => { setNote(''); setTab('Details'); }, [r.id]);
   const requester = data.people.find(p => p.id === r.requesterId); const failed = r.checks.filter(c => !c.pass);
@@ -388,6 +391,8 @@ function RequestDetail({ data, request: r, busy, close, action, retry, cancel }:
     {tab === 'Details' && <><dl className="detail-facts"><div><dt>Project</dt><dd>{data.projects.find(p => p.id === r.projectId)?.name}</dd></div><div><dt>Task</dt><dd>{data.tasks.find(t => t.id === r.taskId)?.title}</dd></div><div><dt>Supplier</dt><dd>{data.suppliers.find(s => s.id === r.supplierId)?.name || r.supplierName || 'Not provided'}</dd></div><div><dt>Category</dt><dd>{r.category}</dd></div><div><dt>Policy</dt><dd>Version {r.policyVersion}</dd></div></dl><section className="detail-section"><h3>Why it’s needed</h3><p>{r.purpose}</p></section><section className="detail-section"><h3>Supporting reference</h3>{r.evidenceId && <a className="evidence-link" href={'/api/evidence/'+r.evidenceId} download><FileText size={15}/><span>Download attached evidence<small>Available for the owner to review.</small></span><ArrowDownToLine size={14}/></a>}{r.evidenceUrl ? <a className="evidence-link" href={r.evidenceUrl} target="_blank" rel="noreferrer"><Link size={15}/><span>{new URL(r.evidenceUrl).hostname}<small>Supplied link · not independently verified</small></span><ExternalLink size={13}/></a> : <p>No quote link supplied.</p>}</section><section className={`ai-note ${r.ai ? 'reviewed' : ''}`}><div><KoaAvatar size={17}/><strong>{r.status === 'analyzing' ? 'Looking into the details…' : r.ai ? 'Koa’s assessment' : 'Ready for your judgment'}</strong></div><p>{r.ai?.summary || (r.status === 'analyzing' ? 'Checking the task, purchase purpose, and approved policy.' : 'Review the policy checks or ask the assistant for an assessment.')}</p>{r.ai?.reasoning?.length ? <ul>{r.ai.reasoning.map((s, i) => <li key={i}>{s}</li>)}</ul> : null}{r.ai?.model && <small>{r.ai.model} · {r.ai.provider}</small>}</section>{r.status==='needs_review' && r.reasons.length>0 && <section className="detail-section"><h3>Why review is needed</h3><ul>{r.reasons.map(reason=><li key={reason}>{reason}</li>)}</ul></section>}{r.ai?.missingInformation.length ? <section className="detail-section"><h3>Information needed</h3><ul>{r.ai.missingInformation.map(s => <li key={s}>{s}</li>)}</ul></section> : null}{r.comment && r.comment !== r.ai?.summary && <section className="detail-section"><h3>Decision note</h3><p>{r.comment}</p></section>}{r.receipt && <details className="receipt-reference"><summary>Receipt reference</summary><code>{r.receipt}</code></details>}</>}
     {tab === 'Policy checks' && <div className="checks-list"><p className="muted">Current rules are checked again before every payment. Evidence presence does not prove authenticity.</p>{r.checks.map(c => <div key={c.label} className={c.pass ? 'check-pass' : 'check-fail'}>{c.pass ? <CheckCircle2 size={17}/> : <CircleAlert size={17}/>}<span><strong>{c.label}</strong><p>{c.detail}</p></span></div>)}</div>}
     {tab === 'Timeline' && <div className="mini-timeline">{data.events.filter(e => e.requestId === r.id).map(e => <div key={e.id}><span className="timeline-dot"/><strong>{e.title}</strong><p>{e.detail}</p><small>{e.actor} · {new Date(e.createdAt).toLocaleString()}</small></div>)}</div>}
+    {tab === 'Details' && data.person.role === 'owner' && !['authorized','analyzing'].includes(r.status) &&
+      <DeleteRecord key={r.id + r.status + r.updatedAt} record={r} onDeleted={async () => {close(); await refresh();}}/>}
     </div><div className="detail-actions">{data.person.role === 'owner' && r.mode !== 'testnet' && r.status === 'needs_review' && <p>This sample request can be reviewed. Payment authorization requires a Testnet request.</p>}{r.paymentProgress && <p role="status"><strong>{r.paymentProgress.label}</strong><br/>{r.paymentProgress.detail}</p>}{['needs_review', 'blocked','authorized'].includes(r.status) && data.person.role === 'owner' ? <><label htmlFor="decision-note">Your decision note</label><textarea id="decision-note" value={note} onChange={e => setNote(e.target.value)} placeholder="Explain the decision for the team…" maxLength={1500}/>{r.status!=='authorized' && failed.length > 0 && <p className="inline-warning"><LockKeyhole size={13}/>Resolve {failed.length} policy check{failed.length > 1 ? 's' : ''} before approving.</p>}<div className="decision-buttons"><button className="secondary-btn" disabled={r.status==='authorized' || !!busy || !note.trim()} onClick={() => void action('decline', note)}>Decline</button><button className="primary-btn" disabled={r.mode!=='testnet' || !!busy || (r.status!=='authorized' && (!note.trim() || failed.length > 0))} onClick={() => void action('approve', note)}>{busy === 'decision' ? <LoaderCircle size={15} className="spin"/> : <Check size={16}/>}{r.status==='authorized'?'Check payment status':'Authorize Testnet payment'}</button></div><button className="text-btn retry" disabled={!!busy} onClick={() => void retry()}><RefreshCw size={13}/>Request assessment</button></> : r.status === 'analyzing' ? <div className="analyzing-state"><LoaderCircle size={17} className="spin"/>Review in progress<button className="text-btn" disabled={!!busy} onClick={() => void cancel()}>Cancel</button></div> : r.status === 'paid' ? <p className="completed-note"><ShieldCheck size={17}/>Saved in workspace history.</p> : ['needs_review', 'blocked'].includes(r.status) ? <><button className="secondary-btn" disabled={!!busy} onClick={() => void retry()}><RefreshCw size={14}/>Retry assessment</button><button className="text-btn" disabled={!!busy} onClick={() => void cancel()}>Cancel request</button></> : r.paymentProgress ? null : <p className="muted">This request is closed.</p>}</div></aside>;
 }
 
@@ -441,6 +446,125 @@ function ActivityList({ data, onSelect }: { data: Data; onSelect: (id: string) =
 }
 function Connections({ data, busy, test, children }: { data: Data; busy: string; children: React.ReactNode; test: () => Promise<void> }) { return <><div className="page-heading"><div><h1>Connections</h1><p>Check the assistant connection and set up Testnet payments.</p></div><a className="text-btn" href="#workspace-services">Workspace services</a></div>{children}<div id="workspace-services" tabIndex={-1} className="connection-hero"><ShieldCheck size={30}/><div><h2>Workspace services</h2><p>Connect an assistant provider for request reviews and conversations.</p></div></div><div className="connections-list"><section><span className="connection-icon"><KoaAvatar size={24}/></span><div className="grow"><h3>{data.ai.provider || 'Assistant provider'}</h3><p>Your workspace administrator configures Gemini. Use this check to verify a reply.</p><div className={`connection-status ${data.ai.connected ? 'connected' : ''}`}><span/>{data.ai.connected ? `Verified response${data.ai.model ? ' · ' + data.ai.model : ''}` : 'Not verified'}</div><small>{data.ai.message}</small>{data.ai.lastChecked && <small>Last checked: {new Date(data.ai.lastChecked).toLocaleString()}</small>}</div><button className="secondary-btn" disabled={!!busy} onClick={() => void test()}>{busy === 'ai' ? <LoaderCircle className="spin" size={15}/> : <RefreshCw size={15}/>}Test connection</button></section></div></>; }
 
+type DraftSummary = {id:string; personId:string; title:string; amount:string; createdAt:string};
+
+function DeleteRecord({ record, onDeleted }: { record: RequestItem | DraftSummary; onDeleted:()=>Promise<void> }) {
+  const [confirm,setConfirm] = useState(false);
+  const [busy,setBusy] = useState(false);
+  const [error,setError] = useState('');
+  const request = 'status' in record ? record : null;
+  const label = request ? 'request' : 'draft';
+  const close = () => { if (!busy) {setConfirm(false);setError('');} };
+  async function remove() {
+    setBusy(true);
+    setError('');
+    try {
+      await api('/' + (request ? 'requests' : 'purchase-drafts') + '/' + encodeURIComponent(record.id), {
+        method:'DELETE', body: JSON.stringify({confirmId:record.id, status:request?.status, updatedAt:request?.updatedAt}),
+      });
+      setConfirm(false);
+      await onDeleted();
+    } catch (e) { setError((e as Error).message); }
+    finally {setBusy(false);}
+  }
+  return <>
+    <button type="button" className="text-btn remove-record" onClick={()=>setConfirm(true)}>
+      <Trash2 size={15}/>Delete {label}
+    </button>
+    {confirm && <Modal title={'Delete this ' + label + '?'} onClose={close}>
+      <div className="deletion-copy">
+        <strong>{record.title}</strong>
+        <p>{typeof record.amount==='number' ? amount(record.amount) : record.amount} XLM{request && ' · ' + request.id}</p>
+        <p>This permanently removes the {label} from KoaSpend and clears the related chat context for Koa.</p>
+        {request?.status==='paid' && <p>The payment stays on record. The receipt and spending totals remain. This won’t refund the purchase.</p>}
+        {error && <p role="alert" className="form-error">{error}</p>}
+      </div>
+      <div className="modal-footer">
+        <button type="button" className="secondary-btn" disabled={busy} onClick={close}>Cancel</button>
+        <button type="button" className="primary-btn confirm-removal" disabled={busy} onClick={()=>void remove()}>
+          {busy ? 'Deleting…' : 'Delete permanently'}
+        </button>
+      </div>
+    </Modal>}
+  </>;
+}
+
+function ManageDrafts({ data, refresh }: {data:Data; refresh:()=>Promise<void>}) {
+  const [open,setOpen] = useState(false);
+  const [list,setList] = useState<DraftSummary[]|null>(null);
+  const [error,setError] = useState('');
+  useEffect(()=>{
+    if (!open) return;
+    let active=true;
+    setList(null);setError('');
+    void api<DraftSummary[]>('/purchase-drafts').then(result=>{if(active)setList(result);})
+      .catch(e=>{if(active)setError(e.message);});
+    return ()=>{active=false;};
+  },[open]);
+  return <>
+    <button type="button" className="secondary-btn" onClick={()=>setOpen(true)}><FileText size={16}/>Manage drafts</button>
+    {open && <Modal title="Unsubmitted drafts" onClose={()=>setOpen(false)}>
+      {error ? <p role="alert">{error}</p> : !list ? <p role="status">Loading drafts…</p> :
+        !list.length ? <p role="status">No unsubmitted drafts.</p> :
+        list.map(d=><div className="draft-summary" key={d.id}>
+          <div><strong>{d.title}</strong><small>{data.people.find(p=>p.id===d.personId)?.name} · {d.amount} XLM · {new Date(d.createdAt).toLocaleString()}</small></div>
+          <DeleteRecord record={d} onDeleted={async()=>{setList(rows=>rows?.filter(row=>row.id!==d.id)??null);await refresh();}}/>
+        </div>)}
+    </Modal>}
+  </>;
+}
+
+function DraftActions({ entry, data, onDraft, onRequest, refresh }: {
+  entry:ChatMessage; data:Data; onDraft:(draft:Draft|null)=>void; onRequest:(id:string)=>void; refresh:()=>Promise<void>;
+}) {
+  const [busy,setBusy] = useState(false);
+  const [error,setError] = useState('');
+  if (data.person.role !== 'member' || entry.role !== 'assistant') return null;
+  const submitted=data.requests.find(r=>r.idempotencyKey===entry.id);
+  if (submitted) return <button className="text-btn" onClick={()=>onRequest(submitted.id)}>View submitted request <ArrowRight size={14}/></button>;
+  const warning = !entry.draft && duplicateWarning(entry.text);
+  const prior = warning && repeatSource(entry.text,data.requests,data.tasks,data.person.id);
+  if (!entry.draft && !entry.draftUnavailable && !warning) return null;
+  async function dismiss() {
+    setBusy(true);setError('');
+    try {
+      await api('/assistant/'+entry.id+'/dismiss',{method:'PUT',body:JSON.stringify({dismissed:!entry.dismissed})});
+      await refresh();
+    } catch (e) {setError((e as Error).message);}
+    finally {setBusy(false);}
+  }
+  const draft = entry.draft || (prior ? repeatDraft(prior) : null);
+  const actions = <div className="draft-actions">
+    {!entry.dismissed && <button type="button" className={entry.draft ? 'primary-btn' : 'secondary-btn'}
+      onClick={()=>onDraft(draft ? {...draft,draftId:entry.id} : null)}>
+      {entry.draft ? 'Preview request' : prior ? 'Draft anyway' : 'Open request form'} <ArrowRight size={14}/>
+    </button>}
+    <button type="button" className="text-btn" disabled={busy} onClick={()=>void dismiss()}>
+      {entry.dismissed ? 'Undo dismiss' : 'Dismiss'}
+    </button>
+    {error && <p className="form-error" role="alert">{error}</p>}
+  </div>;
+  if (entry.dismissed || !draft || !entry.draft) return actions;
+  return <div className="draft-card">
+    <span><FileText size={17}/>Purchase request draft</span><h3>{draft.title}</h3>
+    <p>{draft.amount} XLM · {data.suppliers.find(s=>s.id===draft.supplierId)?.name || draft.supplierName || 'Supplier not provided'}</p>
+    <p>{data.tasks.find(t=>t.id===draft.taskId)?.title}</p>
+    {actions}
+    <small>Nothing is approved or paid until you submit and the checks pass.</small>
+  </div>;
+}
+
+function RetainedReceipts({data}:{data:Data}) {
+  const rows=data.paymentHistory?.filter(row=>row.mode==='testnet' && row.status==='paid' && row.receipt && /^[a-f0-9]{64}$/i.test(row.receipt));
+  if (!rows?.length) return null;
+  return <details className="retained-receipts"><summary>Receipts for deleted requests ({rows.length})</summary>
+    {rows.map(row=><div key={row.receipt}>
+      <span>{amount(row.amount)} XLM · {row.committedAt && new Date(row.committedAt).toLocaleString()}</span>
+      <a href={'https://stellar.expert/explorer/testnet/tx/'+row.receipt} target="_blank" rel="noreferrer">View Testnet receipt <ExternalLink size={14}/></a>
+    </div>)}
+  </details>;
+}
+
 function AssistantPage({ data, title, onDraft, refresh, openSetup, onHelp, onRequest }: { data: Data; title: string; onDraft: (draft: Draft | null) => void; refresh: () => Promise<void>; openSetup: (action: SetupAction) => void; onHelp: () => void; onRequest:(id:string)=>void }) {
   const [message, setMessage] = useState(()=>sessionStorage.getItem('assistant-prefill')||''), [waiting, setWaiting] = useState(false), [error, setError] = useState('');
   const composer = useRef<HTMLTextAreaElement>(null);
@@ -451,7 +575,7 @@ function AssistantPage({ data, title, onDraft, refresh, openSetup, onHelp, onReq
   const names = Object.fromEntries([...data.people, ...data.projects].map(record => [record.id, record.name]));
   useEffect(()=>{sessionStorage.removeItem('assistant-prefill');},[]);
   useEffect(() => {
-    if (history.current && (waiting || outgoing)) history.current.scrollTop = history.current.scrollHeight;
+    if (history.current) history.current.scrollTop = history.current.scrollHeight;
   }, [data.messages.length, waiting, outgoing]);
   async function send(e: React.FormEvent) {
     e.preventDefault();
@@ -475,7 +599,9 @@ function AssistantPage({ data, title, onDraft, refresh, openSetup, onHelp, onReq
     <h2>{owner ? 'What would you like to check?' : 'What do you need for work?'}</h2>
     <p>{owner ? 'Ask about a purchase, a budget or a team rule.' : 'Koa can help turn your idea into a request.'}</p>
     <div className="prompt-options">{prompts.map(p=><button key={p} onClick={()=>{setMessage(p);composer.current?.focus();}}>{p}<ArrowUpRight size={14}/></button>)}</div>
-  </div>}{data.messages.map(m => <div key={m.id} className={`chat-message ${m.role}`}><span className="chat-avatar">{m.role === 'assistant' ? <KoaAvatar size={17}/> : data.person.initials}</span><div><strong>{m.role === 'assistant' ? 'Koa' : data.person.name}</strong><p>{m.role === 'assistant' ? m.text.replace(/\bAllowance\b/g, 'KoaSpend') : m.text}</p>{m.showHelp && <button type="button" className="text-btn" onClick={onHelp}>How it works <ArrowRight size={14}/></button>}{!!m.sources?.length && <details className="chat-sources"><summary>Requests checked</summary><ul>{m.sources.map(s=><li key={s.id}><button className="text-btn" onClick={()=>onRequest(s.id)}>{s.title}</button></li>)}</ul></details>}{m.proposals?.map(p=><ProposalCard key={p.id} proposal={p} refresh={refresh} names={names} openAgent={() => openSetup('agent')}/>)}{m.draftUnavailable && <button className="secondary-btn" onClick={() => onDraft(null)}>Open request form <ArrowRight size={14}/></button>}{m.draft && <div className="draft-card"><span><FileText size={17}/>Purchase request draft</span><h3>{m.draft.title}</h3><p>{m.draft.amount} XLM · {data.suppliers.find(s => s.id === m.draft!.supplierId)?.name || m.draft.supplierName || 'Supplier not provided'}</p><p>{data.tasks.find(t => t.id === m.draft!.taskId)?.title}</p><button className="primary-btn" onClick={() => onDraft({...m.draft!, draftId: m.id})}>Preview request <ArrowRight size={14}/></button><small>Nothing is approved or paid until you submit and the checks pass.</small></div>}</div></div>)}{waiting && outgoing && data.messages.at(-1)?.text !== outgoing && <div className="chat-message user"><span className="chat-avatar">{data.person.initials}</span><div><strong>{data.person.name}</strong><p>{outgoing}</p></div></div>}{waiting && <div role="status" className="chat-message assistant"><span className="chat-avatar"><LoaderCircle size={17} className="spin"/></span><p>Koa is checking your workspace…</p></div>}</div><form className="chat-composer" onSubmit={send}><label className="sr-only" htmlFor="assistant-message">Message Koa</label><textarea ref={composer} id="assistant-message" rows={2} maxLength={3000} value={message} onChange={e => setMessage(e.target.value)} placeholder={owner ? "Ask Koa about your workspace…" : "Describe what you need…"} onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); if (!waiting) void send(e); } }}/><button className="primary-btn" disabled={waiting || message.trim().length < 3} aria-label="Send message">{waiting ? <LoaderCircle size={17} className="spin"/> : <ArrowRight size={18}/>}</button></form><div className="chat-disclosure"><ShieldCheck size={12}/>{owner ? 'You review proposed changes before they apply.' : 'You review a draft before submitting it.'}</div></div>{error && <ErrorMessage message={error}/>}</>;
+  </div>}{data.messages.map(m => <div key={m.id} className={`chat-message ${m.role}`}><span className="chat-avatar">{m.role === 'assistant' ? <KoaAvatar size={17}/> : data.person.initials}</span><div><strong>{m.role === 'assistant' ? 'Koa' : data.person.name}</strong><p>{m.dismissed ? 'Dismissed' : m.role === 'assistant' ? m.text.replace(/\bAllowance\b/g, 'KoaSpend') : m.text}</p>{m.showHelp && <button type="button" className="text-btn" onClick={onHelp}>How it works <ArrowRight size={14}/></button>}{!m.dismissed && !!m.sources?.some(s=>data.requests.some(r=>r.id===s.id)) && <details className="chat-sources"><summary>Requests checked</summary><ul>{m.sources.filter(s=>data.requests.some(r=>r.id===s.id)).map(s=><li key={s.id}><button className="text-btn" onClick={()=>onRequest(s.id)}>{s.title}</button></li>)}</ul></details>}{m.proposals?.map(p=><ProposalCard key={p.id} proposal={p} refresh={refresh} names={names} openAgent={() => openSetup('agent')}/>)}
+      <DraftActions entry={m} data={data} refresh={refresh} onDraft={onDraft} onRequest={onRequest}/>
+    </div></div>)}{waiting && outgoing && data.messages.at(-1)?.text !== outgoing && <div className="chat-message user"><span className="chat-avatar">{data.person.initials}</span><div><strong>{data.person.name}</strong><p>{outgoing}</p></div></div>}{waiting && <div role="status" className="chat-message assistant"><span className="chat-avatar"><LoaderCircle size={17} className="spin"/></span><p>Koa is checking your workspace…</p></div>}</div><form className="chat-composer" onSubmit={send}><label className="sr-only" htmlFor="assistant-message">Message Koa</label><textarea ref={composer} id="assistant-message" rows={2} maxLength={3000} value={message} onChange={e => setMessage(e.target.value)} placeholder={owner ? "Ask Koa about your workspace…" : "Describe what you need…"} onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); if (!waiting) void send(e); } }}/><button className="primary-btn" disabled={waiting || message.trim().length < 3} aria-label="Send message">{waiting ? <LoaderCircle size={17} className="spin"/> : <ArrowRight size={18}/>}</button></form><div className="chat-disclosure"><ShieldCheck size={12}/>{owner ? 'You review proposed changes before they apply.' : 'You review a draft before submitting it.'}</div></div>{error && <ErrorMessage message={error}/>}</>;
 }
 
 function SetupRecord({ kind, data, close, saved }: { kind: string; data: Data; close: () => void; saved: () => Promise<void> }) {

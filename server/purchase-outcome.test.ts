@@ -22,6 +22,7 @@ function render(fields: Partial<SpendRequest>, events: Event[] = []) {
 test('links the confirmed recipient claim and attributes the recorded authorization', () => {
   const paid = render({}, [ownerEvent]);
   assert.ok(paid.includes('https://stellar.expert/explorer/testnet/tx/' + receipt));
+  assert.match(paid,/View Testnet receipt/);
   assert.match(paid, /Authorized by the owner · Studio owner/);
   assert.match(render({}, [{...ownerEvent, title: 'Assistant authorized Testnet payment'}]), /Authorized automatically by Koa/);
   assert.doesNotMatch(render({}, [{...ownerEvent, requestId: 'other'}]), /Authorized by/);
