@@ -261,14 +261,6 @@
   .budget-board p {margin-bottom:10px;}
   .shell .work-inbox h2 {font-size:16px;}
   .shell .request-row {row-gap:4px;}
-  .shell .team-table-wrap {overflow:visible;border:0;background:transparent;}
-  .shell .team-table,.shell .team-table tbody,.shell .team-table tr {display:block;width:100%;min-width:0;}
-  .shell .team-table thead {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;}
-  .shell .team-table tbody tr {display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:8px 14px;padding:16px;margin-bottom:8px;border:1px solid var(--studio-line);border-radius:14px;background:#fff;}
-  .shell .team-table td {display:block;width:auto!important;padding:0;border:0;overflow-wrap:anywhere;}
-  .shell .team-table td:nth-child(3) {grid-column:1/-1;}
-  .shell .team-table td:last-child {text-align:left;}
-  .shell .team-table td :is(p,small) {font-size:12px;}
   .shell .team-toolbar {gap:8px;margin-bottom:10px;}.shell .team-assist-banner {display:flex;}
   .shell .team-assist-banner h2 {display:none;}
   .shell .testnet-steps {padding-inline-start:0;}.connection-step > summary small {display:block;margin-left:17px;}
@@ -435,3 +427,97 @@
 
 
 .assistant-payment-shortcuts > summary { cursor:pointer; padding:10px 16px; color:var(--studio-muted); font-size:14px; font-weight:650; }
+
+/* Keep the panel outline continuous and the row dividers inside its gutter. */
+.shell :is(.activity-list, .assigned-work) {
+  --row-inset: clamp(14px, 1.6vw, 22px);
+  border: 1px solid #c9daee;
+  overflow: hidden;
+}
+.shell .activity-date {
+  padding: 10px var(--row-inset);
+  background: #e8effa;
+}
+.shell .activity-count { margin: 8px 0 14px; }
+.shell :is(.activity-row, .task-row) {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 4px 12px;
+  margin-inline: var(--row-inset);
+  padding: 16px 0;
+  border: 0;
+}
+.shell .activity-row + .activity-row,
+.shell .task-row + .task-row { border-top: 1px solid #dce5f0; }
+.shell :is(.activity-symbol, .task-mark) {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+}
+.shell :is(.activity-row, .task-row) p {
+  margin: 3px 0;
+  color: #485e77;
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.shell :is(.activity-row, .task-row) :is(small, time) { color: #526881; }
+.shell .task-row > span:nth-child(2) { min-width: 0; overflow-wrap: anywhere; }
+.shell .task-assignee { margin: 2px 0 0; max-width: 18ch; overflow-wrap: anywhere; }
+.shell .team-table-wrap { border-color: #c9daee; }
+.shell .team-table td small { margin: 4px 0; }
+.shell .team-table td :last-child { margin-bottom: 0; }
+@media (min-width: 1081px) {
+  .shell .team-table { table-layout: fixed; }
+  .shell .team-table th, .shell .team-table td { min-width: 0; padding: 14px clamp(10px, 1.1vw, 18px); }
+  .shell .team-table th:first-child { width: 24%; }
+  .shell .team-table th:nth-child(2) { width: 23%; }
+  .shell .team-table th:nth-child(3) { width: 23%; }
+  .shell .team-table td:nth-child(2) { min-width: 0; width: auto; }
+  .shell .team-table th { white-space: normal; }
+  .shell .team-name { align-items: center; }
+}
+@media (max-width: 1080px) {
+  .shell .team-table-wrap { overflow: visible; border: 0; background: transparent; }
+  .shell .team-table { display: block; }
+  .shell .team-table thead { position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden; }
+  .shell .team-table tbody {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 325px), 1fr));
+    gap: 12px;
+    align-items: start;
+  }
+  .shell .team-table tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0,1fr) minmax(0,1fr);
+    gap: 12px 16px;
+    padding: 16px;
+    border: 1px solid #c9daee;
+    border-radius: 14px;
+    background: white;
+  }
+  .shell .team-table td, .shell .team-table td:nth-child(2) {
+    display: block; width: auto; min-width: 0; padding: 0; border: 0;
+  }
+  .shell .team-table td:first-child {
+    grid-column: 1 / -1;
+    padding-bottom: 12px;
+    border-bottom: 1px solid #dce5f0;
+  }
+  .shell .team-name { align-items: center; }
+}
+@media (max-width: 760px) {
+  .shell :is(.activity-row, .task-row) {
+    grid-template-columns: auto minmax(0, 1fr);
+    padding-block: 13px;
+  }
+  .shell :is(.activity-row time, .task-assignee) {
+    grid-column: 2;
+    margin: 0;
+    max-width: none;
+    text-align: left;
+  }
+}
