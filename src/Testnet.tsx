@@ -79,6 +79,12 @@ function projectIdFrom(input: string) {
   return id;
 }
 
+function revealStep(target: HTMLElement | null) {
+  for (let parent = target; parent; parent = parent.parentElement) {
+    if (parent instanceof HTMLDetailsElement) parent.open = true;
+  }
+}
+
 export function TestnetPanel({ data, focus, addSupplier }: { data: { suppliers: Supplier[]; policy: { perRequest: number }; requests: {id:string;status:string;paymentProgress?:{label:string}}[] }; focus?: PaymentStep; addSupplier: () => void }) {
   const [state, setState] = useState<TestnetStatus | null>(null);
   const [error, setError] = useState('');
@@ -134,10 +140,15 @@ export function TestnetPanel({ data, focus, addSupplier }: { data: { suppliers: 
   useEffect(() => {
     if (!focus || !state) return;
     const target = focus === 'wallet' ? document.getElementById('setup-connect') : null;
-    (target || document.getElementById('testnet-step-' + focus))?.scrollIntoView({block: 'start'});
+    const step = document.querySelector<HTMLElement>('#testnet-step-'+focus+' > details');
+    revealStep(step);
+    const destination = target || step?.querySelector('summary');
+    destination?.focus({preventScroll:true});
+    destination?.scrollIntoView({block:'start'});
   }, [focus, Boolean(state)]);
 
   async function run(label: string, operation: () => Promise<{hash?: string} | void>, step: PaymentStep = 'wallet', success = 'Done.') {
+    revealStep(document.querySelector<HTMLElement>('#testnet-step-'+step+' > details'));
     setActionStep(step);
     setBusy(label);
     setError('');
@@ -214,8 +225,7 @@ export function TestnetPanel({ data, focus, addSupplier }: { data: { suppliers: 
       return;
     }
     const target = document.getElementById(nextStep.target);
-    const details = target?.closest('details');
-    if (details) details.open = true;
+    revealStep(target);
     target?.focus({preventScroll: true});
     target?.scrollIntoView({block: 'center'});
   }
@@ -244,7 +254,7 @@ export function TestnetPanel({ data, focus, addSupplier }: { data: { suppliers: 
     {state.deploymentChanged && <div className="notice" role="status"><ShieldCheck size={18}/><p><strong>Noir payment setup has changed.</strong> Your wallet and past receipts are saved. Refresh the setup, register your wallet, authorize Koa and add test funds on the updated contracts. Previous escrow funds stay on the earlier contracts and are not moved automatically. In Velo Gas Station, allow the new escrow address shown in step 4. Finish pending earlier payments before starting another.</p></div>}
     <ol className="testnet-steps">
       <li id="testnet-step-wallet">
-        <h3>Choose your owner wallet</h3>
+        <details className="connection-step"><summary>Owner wallet <small>{state.owner ? 'Wallet saved' : 'Choose a wallet'}</small></summary>
         <p>Unlock your wallet extension, switch its network to <strong>Stellar Testnet</strong>, then connect the account that will own the team’s funds. Use this same account in Velo.</p>
         {nextStep?.target !== 'setup-connect' && <button id="setup-connect" className="secondary-btn" disabled={!!busy} onClick={() => void run('wallet connection', connect)}><Wallet size={15}/>{state.owner ? 'Connect or add wallet' : 'Connect owner wallet'}</button>}
         {state.wallets.length > 0 && <label>Saved wallet<select value={state.owner} disabled={!!busy} onChange={e => {const address=e.target.value;if(!address)return;void run('wallet switch',async()=>{
@@ -259,11 +269,12 @@ export function TestnetPanel({ data, focus, addSupplier }: { data: { suppliers: 
         {state.owner && !connected && <p>To enable wallet actions, unlock the saved account on Stellar Testnet, then choose <strong>{nextStep?.target === 'setup-connect' ? 'Connect wallet' : 'Connect or add wallet'}</strong>. Your saved setup is still here.</p>}
         {connected && <a className="text-btn" href={'https://friendbot.stellar.org/?addr=' + encodeURIComponent(wallet)} target="_blank" rel="noreferrer">Fund a new wallet with Friendbot <ExternalLink size={14}/></a>}
         {feedback('wallet')}
+        </details>
       </li>
       <li id="testnet-step-agent">
-        <h3>Set spending permission</h3>
+        <details className="connection-step"><summary>Noir spending permission <small>{permissionExpired ? 'Expired' : spendingPermission ? 'Recorded' : 'Set permission'}</small></summary>
         <p>Set the most Koa can spend on one purchase and when that permission expires. Your wallet signs each change on Stellar Testnet.</p>
-        <details className="payment-details setup-help" open={!spendingPermission || permissionExpired}><summary>How to connect Noir</summary>
+        <details className="payment-details setup-help"><summary>How to connect Noir</summary>
           <ol className="payment-guide">
             <li><strong>Fund your owner wallet.</strong> If this is a new Testnet account, use <b>Fund a new wallet with Friendbot</b> in step 1. Wait for funding to finish.</li>
             <li><strong>Create the payment accounts here.</strong> Select <b>Create test payment accounts</b>. When you see <b>Test accounts created</b>, Koa has an agent and a demo recipient.</li>
@@ -302,9 +313,10 @@ export function TestnetPanel({ data, focus, addSupplier }: { data: { suppliers: 
           </> : <button className="secondary-btn" disabled={!canApproveSpending}>Review and approve spending</button>}
         </form>
         {feedback('agent')}
+        </details>
       </li>
       <li id="testnet-step-escrow">
-        <h3>Manage funds for team purchases</h3>
+        <details className="connection-step"><summary>Purchase funds <small>{balance===null ? 'Check balance' : 'View balance'}</small></summary>
         <p>Noir escrow is where you set aside test XLM for eligible purchases. Add funds from your owner wallet or return unused funds to it. Approve each transfer in your wallet.</p>
         <details className="payment-details"><summary>How to add or return test funds</summary>
           <ol className="payment-guide">
@@ -326,16 +338,17 @@ export function TestnetPanel({ data, focus, addSupplier }: { data: { suppliers: 
           <button className="secondary-btn" disabled={!!busy || !connected || !withdrawal.trim() || !deviceRegistered} onClick={() => void run('preparing your withdrawal', async () => {const result=await sign('defundEscrow');setWithdrawal('');return result;}, 'escrow', 'Funds returned to your wallet.')}>Review and return funds</button>
         </div>
         {feedback('escrow')}
+        </details>
       </li>
       <li id="testnet-step-velo">
-        <h3>Set up payment fees with Velo</h3>
+        <details className="connection-step"><summary>Velo payment fees <small>{state.gasKeyStored ? 'Settings saved' : state.projectId ? 'Project saved' : 'Link a project'}</small></summary>
         <p>Velo Gas Station covers the Stellar network fees for eligible test payments. Link your Velo Testnet project and save its Gas Station key.</p>
         <p className="payment-step-status"><strong>{state.gasKeyStored ? 'Velo settings saved' : state.projectId ? 'Project saved' : 'Project needed'}</strong>
           {' · '}{state.gasKeyStored ? 'Velo checks the fee setup when a payment is sent.' : state.projectId ? 'Add the Gas Station key from your Velo project.' : 'Open Velo and paste the URL of your registered Testnet project.'}
         </p>
         {!connected && <p>{walletHint}</p>}
         {showHandoff && <VeloHandoff address={state.contracts?.paymentEscrow} projectUrl={veloProjectUrl}/>}
-        <details className="payment-details setup-help" open={!state.projectId}><summary>How to connect Velo Gas Station</summary>
+        <details className="payment-details setup-help"><summary>How to connect Velo Gas Station</summary>
           <ol className="payment-guide">
             <li id="setup-velo-project" tabIndex={-1}><strong>Register your project in Velo.</strong> Open the <a href="https://www.velo-build.dev/dashboard" target="_blank" rel="noreferrer">Velo dashboard</a> with the owner wallet from step 1. Check for <b>Stellar Testnet</b>. In the project switcher choose <b>Create project</b>, save the draft, then select <b>Register Project On-Chain</b> and approve in your wallet. An existing <b>Registered</b> project is ready for the next step.</li>
             <li><strong>Save the project in KoaSpend.</strong> In Velo, open <b>Verify → Contracts</b>. Copy that page’s URL, paste it in <a href="#velo-project-input">Velo project URL or ID</a>, and select <b>Save project</b>.</li>
@@ -385,6 +398,7 @@ export function TestnetPanel({ data, focus, addSupplier }: { data: { suppliers: 
             : <button className="secondary-btn" disabled={!!busy} onClick={addSupplier}>Add a supplier</button>}
         </div>
         {feedback('velo')}
+        </details>
       </li>
     </ol>
     <div role="status">{busy && <div className="toast"><LoaderCircle size={16} className="spin" aria-hidden="true"/><span>In progress: {busy}…</span></div>}</div>

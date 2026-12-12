@@ -155,7 +155,6 @@
 .owner-dashboard .request-table { overflow: hidden; }
 .owner-dashboard .request-row { padding-inline: 13px; }
 .owner-dashboard .project-card { background: #e2edff; border-color: var(--border); color: var(--ink); }
-.owner-dashboard .project-card:hover { background: #d5e6ff; }
 .owner-dashboard .project-card p { color: var(--slate); }
 .owner-dashboard :is(.budget-track, .project-card) .progress { background: #c7d9ef; }
 .owner-dashboard :is(.budget-track, .project-card) .progress span { background: #315d8c; }

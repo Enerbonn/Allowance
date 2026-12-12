@@ -46,26 +46,16 @@ export function OwnerSetup({ data, open, ask }: { data: SetupData; open: (action
   const expired = !!policy?.expiresAt && Date.parse(policy.expiresAt) <= Date.now();
 
   return <section className="owner-setup" aria-label="Workspace setup">
-    <details className="setup-overview" open={!workspaceReady}>
-    <summary><strong>Workspace setup · {done}/{workspace.length}</strong>
-      <span>{statusError ? 'Testnet status unavailable' : chain ? `Testnet setup · ${testnetDone}/${testnet.length}` : 'Checking Testnet…'}</span>
+    {nextStep && (chain || !workspaceReady) && <div className="setup-reminder"><span><strong>{workspaceReady ? 'Testnet setup' : 'Workspace setup'}</strong> · {expired && nextStep.action==='agent' ? 'Permission expired' : nextStep.title}</span><button className="text-btn" onClick={()=>open(nextStep.action)}>{nextStep.button}<ArrowRight size={14}/></button></div>}
+    <details className="setup-overview">
+    <summary><strong>Setup checklist · {done}/{workspace.length}</strong>
+      <span>{statusError ? 'Testnet status unavailable' : chain ? `Testnet · ${testnetDone}/${testnet.length}` : 'Checking Testnet…'}</span>
     </summary>
-    <div className="owner-setup-heading">
-      <div><h2 id="owner-setup-title">Set up your workspace</h2><p>Complete the workspace steps before inviting your team to spend. Set up Testnet separately when you want to send test payments.</p></div>
-      <div className="setup-step-actions">
-      {nextStep && <button className="primary-btn" onClick={() => open(nextStep.action)}>Continue setup manually</button>}
-      <button className="secondary-btn" disabled={!data.ai.provider} onClick={() => ask('Walk me through owner setup. Review my workspace and Testnet progress, then guide me through the first missing step.')}><KoaAvatar size={16} aria-hidden="true"/>Set up with Koa</button>
-      </div>
-    </div>
-    {!data.ai.provider && <p className="owner-setup-note">Connect an assistant provider in Connections to use guided setup.</p>}
+    {data.ai.provider && <button className="text-btn" onClick={()=>ask('Walk me through the next incomplete workspace or Testnet setup step.')}><KoaAvatar size={17}/>Ask Koa about setup</button>}
     <Checklist title="Workspace" steps={workspace} count={done} open={open} ask={data.ai.provider ? ask : undefined}/>
     <Checklist title="Testnet payments" steps={testnet} count={testnetDone} open={open} ask={data.ai.provider ? ask : undefined}/>
     {statusError && <p className="owner-setup-note" role="status">Testnet progress couldn’t load. Open Connections to check again.</p>}
     </details>
-    {workspaceReady && chain && nextStep && <div className="setup-reminder">
-      <span>{expired && nextStep.action === 'agent' ? 'Noir spending permission expired. Renew it before sending another payment.' : `Next Testnet step: ${nextStep.title}`}</span>
-      <button className="text-btn" onClick={() => open(nextStep.action)}>{nextStep.button}<ArrowRight size={14}/></button>
-    </div>}
     {workspaceReady && statusError && <button className="text-btn" onClick={() => open('wallet')}>Check Connections <ArrowRight size={14}/></button>}
   </section>;
 }
@@ -79,7 +69,7 @@ function Checklist({ title, steps, count, open, ask }: { title: string; steps: S
     <progress aria-label={title + ' setup progress'} max={steps.length} value={count}/>
     <ol>{steps.map((step, index) => <li key={step.title} aria-current={index === next ? 'step' : undefined}>
       <span className={'setup-step-icon' + (step.done ? ' complete' : '')}>{step.done ? <Check size={16} aria-hidden="true"/> : <Circle size={14} aria-hidden="true"/>}</span>
-      <div><h4>{step.title} <small>{step.done ? 'Complete' : index === next ? 'Next' : 'To do'}</small></h4><p>{step.detail}</p></div>
+      <div><h4>{step.title} <small>{step.done ? 'Complete' : 'To do'}</small></h4><p>{step.detail}</p></div>
       <div className="setup-step-actions">
         <button className="text-btn" onClick={() => open(step.action)}>{step.button}<ArrowRight size={14} aria-hidden="true"/></button>
         {ask && !step.done && <button className="text-btn" aria-label={'Ask for help with ' + step.title} onClick={() => ask(step.prompt)}>Ask for help</button>}
