@@ -1,19 +1,24 @@
 import { defineConfig, type PreviewServer, type ViteDevServer } from 'vite';
 import react from '@vitejs/plugin-react';
 
-function serveLandingPage(server: ViteDevServer | PreviewServer) {
+// The scroll story is the static homepage. Workspace deep links load the React app.
+function servePages(server: ViteDevServer | PreviewServer) {
   server.middlewares.use((req, _res, next) => {
-    if (req.url?.split('?')[0] === '/') req.url = '/story/index.html';
+    const path = req.url?.split('?')[0] ?? '';
+    if (path === '/') req.url = '/index.html';
+    if (/^\/(login|workspace|assistant|team|spending-policy|activity|saved-notes|connections|projects|requests)(\/|$)/.test(path)) {
+      req.url = '/app.html';
+    }
     next();
   });
 }
 
 export default defineConfig({
   plugins: [react(), {
-    name: 'koa-landing-page',
-    configureServer: serveLandingPage,
-    configurePreviewServer: serveLandingPage,
+    name: 'koaspend-page-routes',
+    configureServer: servePages,
+    configurePreviewServer: servePages,
   }],
   server: { host: '127.0.0.1' },
-  build: { outDir: 'dist' },
+  build: { outDir: 'dist', rolldownOptions: { input: 'app.html' } },
 });

@@ -94,6 +94,11 @@ function App() {
     return () => {active=false;controller.abort();window.clearTimeout(timer);};
   }, [startupAttempt]);
   useEffect(() => {
+    if (data && /^\/login\/?$/.test(window.location.pathname)) {
+      window.history.replaceState(null, '', pagePath('Overview'));
+    }
+  }, [data]);
+  useEffect(() => {
     if (!memberRouteDenied) return;
     window.history.replaceState(null, '', pagePath('Overview'));
     setRoute({ page: 'Overview' });
