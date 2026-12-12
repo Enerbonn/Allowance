@@ -3,9 +3,33 @@
 (()=>{
   'use strict'
   const section=document.querySelector('#global')
-  const canvas=section.querySelector('canvas')
+  const canvas=section.querySelector('canvas'), panel=section.querySelector('.world-map')
   const ctx=canvas.getContext?.('2d')
-  if(!ctx||!ctx.roundRect||!window.ResizeObserver||!window.koaLandRows)return // Keep the accessible globe poster.
+  if(!ctx||!ctx.roundRect||!window.ResizeObserver||!window.koaLandRows){
+    // The exported loop still works on browsers without the interactive renderer.
+    const image=section.querySelector('#world-loop')
+    section.querySelector('.world-playback').hidden=true
+    canvas.hidden=true
+    panel.hidden=false
+    if(ctx && matchMedia('(prefers-reduced-motion: reduce)').matches){
+      image.onload=()=>{
+        canvas.width=image.naturalWidth
+        canvas.height=image.naturalHeight
+        ctx.drawImage(image,0,0)
+        canvas.removeAttribute('tabindex')
+        canvas.setAttribute('role','img')
+        canvas.setAttribute('aria-label','Team routes from Manila')
+        canvas.hidden=false
+        canvas.style.cursor='auto'
+      }
+      image.loading='eager'
+    }else{
+      image.hidden=false
+      image.alt='Team routes from Manila'
+    }
+    image.src=image.dataset.src
+    return
+  }
   const rad=Math.PI/180, tau=2*Math.PI
   const clamp=(x,a,b)=>Math.max(a,Math.min(b,x))
   const wrap=x=>((x+180)%360+360)%360-180
@@ -98,10 +122,11 @@
     if(!manual){camera={...home};animation=null;status.textContent=play?'Playing the globe loop.':'Globe animation off.'}
     if(play&&!fallback&&!gif.hasAttribute('src'))gif.src=gif.dataset.fast||gif.dataset.src
     gif.hidden=!play||fallback
+    panel.classList.toggle("exploring", !play)
     reset.hidden=play
     toggle.hidden=instant()
     toggle.textContent=play?'Explore globe':'Play loop'
-    tips.textContent=play?'Drag to rotate or tap the globe to explore.':'Drag or use arrow keys to rotate. Select a marker to follow its route.'
+    tips.textContent=play?'Drag or tap the globe to explore.':'Drag or use the arrow keys to rotate.'
     started=performance.now()
     schedule()
   }
@@ -349,13 +374,13 @@
   canvas.addEventListener('keydown',e=>{
     const step=e.shiftKey?30:10
     const delta={ArrowLeft:[step,0],ArrowRight:[-step,0],ArrowUp:[0,-step],ArrowDown:[0,step]}[e.key]
-    if(e.key==='Home'){e.preventDefault();choose(null);return}
-    if(e.key==='PageDown'||e.key==='PageUp'){
+    if(e.key==='Enter' || e.key===' '){
       e.preventDefault()
-      const index=Math.max(0,cities.indexOf(selected)),direction=e.key==='PageDown'?1:-1
-      choose(cities[(index+direction+cities.length)%cities.length])
+      if(instant())choose(null)
+      else toggle.click()
       return
     }
+    if(e.key==='Home'){e.preventDefault();choose(null);return}
     if(!delta)return
     e.preventDefault();rotate(camera.lon+delta[0],camera.lat+delta[1])
     const visible=cities.filter(c=>dot(c.point,xyz(camera.lon,camera.lat))>=0).map(c=>c.name)
@@ -388,9 +413,7 @@
   }
   for(const event of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(event,release)
   section.querySelector('#world-reset').addEventListener('click',()=>choose(null))
-  canvas.hidden=false
-  section.querySelector('.world-poster').hidden=true
-  section.querySelector('.world-playback').hidden=false
+  panel.hidden=false
   syncMode()
   new ResizeObserver(resize).observe(canvas)
   window.addEventListener('resize',resize)

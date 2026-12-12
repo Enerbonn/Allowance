@@ -1,15 +1,14 @@
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-.composer{width:min(100%,505px);margin-top:30px}
-#quick{display:flex;align-items:center;gap:11px;background:white;border:1px solid #99b4dd;border-radius:36px;padding:6px 6px 6px 19px;box-shadow:0 8px 24px #16336112;text-align:left}
-#quick:focus-within{outline:3px solid #446be655;border-color:#3357c7}
-#quick>svg{color:#425879;width:23px;height:23px}
-#quick input{margin:0;min-width:0;flex:1;border:0;padding:9px 0;outline:none;background:none;font-size:1rem}
-#quick input::placeholder{color:#516580;opacity:1}
-#quick .btn{white-space:nowrap;padding:0 21px;min-height:47px}
-.under{padding:12px 0 0 20px;color:#3b506e;font-size:.88rem}
+/* Primary and secondary actions in the hero. */
+.hero-actions { flex-wrap: wrap; gap: 14px }
+.hero-actions .btn { min-height: 56px; font-size: clamp(1rem,1.3vw,1.1rem); gap: 12px; padding-inline: 28px }
+.hero-actions .light { color: var(--ink); background: #ffffffb8; border-color: #9bb3dc }
+.hero-actions .light:hover { background: white; border-color: #6f92d2 }
+.hero-actions svg { width: 1.14em; height: 1.14em; transition: transform .22s ease-out }
+.hero-actions .blue:is(:hover,:focus-visible) svg { transform: translateY(3px) }
+.hero-actions .sign-in:is(:hover,:focus-visible) svg { transform: translateX(3px) }
 .buddy{aspect-ratio:4/3;isolation:isolate;touch-action:manipulation;-webkit-user-select:none;user-select:none}
 .buddy>img{width:100%;height:100%;pointer-events:none}
-.peek.buddy{display:block;position:relative;width:min(210px,62%,28svh);margin:0 auto 4px}
 .buddy .expression,.buddy .gaze,.buddy .joy{position:absolute;pointer-events:none}
 .buddy .gaze{inset:0;width:100%;height:100%;stroke:none;opacity:0;transition:opacity .12s}
 .buddy.looking .gaze{opacity:1}
@@ -24,14 +23,25 @@
 .buddy.cheer .joy{animation:heart .73s ease-out both}
 @keyframes heart{0%{opacity:0;transform:translateY(10px) scale(.4) rotate(-12deg)}25%{opacity:1;transform:translateY(-6px) scale(1.12) rotate(6deg)}65%{opacity:1}100%{opacity:0;transform:translateY(-38px) scale(.85) rotate(10deg)}}
 .still .buddy.cheer .joy{opacity:1}
-@media(max-width:980px){#quick{gap:7px;padding-left:14px}#quick .btn{padding:0 14px;font-size:.93rem}#quick>svg{display:none}}
-@media(max-width:800px){
- .heroGrid{grid-template-columns:minmax(0,1fr);gap:0;padding-top:29px}
- .intro{display:contents}.intro>*{z-index:3}.intro .badge{grid-row:1}.intro h1{grid-row:2;margin:13px 0}.intro p{grid-row:3}
- .heroArt{grid-row:4;width:min(83%,365px);margin:14px 0 0}
- .composer{grid-row:5;margin:20px auto 0;text-align:left}
- .under{text-align:center;padding-left:0}.scrollcue{bottom:18px}.heroGrid{padding-bottom:62px}
- #quick .btn{min-height:43px}.peek.buddy{width:min(190px,65%,26svh)}
+@media(max-width:980px) {
+  .hero-actions { gap: 10px }
+  .hero-actions .btn { padding-inline: 19px; min-height: 50px; gap: 9px }
 }
-@media(max-width:390px){#quick{gap:4px;padding-left:13px}#quick .btn{padding:0 12px;font-size:.85rem}#quick input{font-size:16px}.intro p{font-size:.96rem}.heroArt{width:85%}}
-@media(max-height:600px){dialog{padding:15px 22px}.peek.buddy{width:105px}dialog h2{font-size:1.55rem;margin:5px 0 12px}dialog form input{margin-bottom:9px;padding:9px}dialog .btn{min-height:40px;margin:10px auto}}
+@media(max-width:800px){
+  .heroGrid { grid-template-columns: minmax(0,1fr); gap: 0; padding-block: 26px 38px }
+  .intro { display: contents }
+  .intro > * { z-index: 3 }
+  .intro h1 { grid-row: 1; margin: 0 }
+  .intro p { grid-row: 2; text-wrap: balance }
+  .hero-actions { grid-row: 3; margin-top: 22px }
+  .heroArt { grid-row: 4; width: min(87%,390px); margin-top: 25px }
+}
+@media(max-width:390px) {
+  .hero-actions .btn { padding-inline: 15px; gap: 7px; font-size: .94rem; min-height: 47px }
+  .intro p { font-size: .96rem }
+}
+@media(max-width:350px) {
+  .hero-actions { gap: 7px }
+  .hero-actions .btn { padding-inline: 12px; font-size: .9rem }
+}
+@media(max-height:600px){dialog{padding:15px 22px}dialog h2{font-size:1.55rem;margin:5px 0 12px}dialog form input{margin-bottom:9px;padding:9px}}

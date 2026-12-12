@@ -22,7 +22,7 @@ Owners define members, roles, assigned work, project budgets, spending categorie
 
 Members can submit a form or ask **Koa Purchase Assistant** to prepare an editable request preview. Clear eligible purchases can proceed automatically when the owner enables automation; uncertain suppliers or incomplete details go to owner review, while clearly unrelated purchases are declined. Server-side identity, budget and payment checks remain mandatory.
 
-**Explore the shared Testnet demo:** open [KoaSpend](https://koaspend-kappa.vercel.app) and select **Sign in**. For member access, select **Choose a role → Team member**.
+**Explore the shared Testnet demo:** open the [workspace login](https://koaspend-kappa.vercel.app/login) and select your role. The [scroll story](https://koaspend-kappa.vercel.app/) uses a separate, browser-only account preview.
 
 | Role | Email | Password or private access code |
 | --- | --- | --- |

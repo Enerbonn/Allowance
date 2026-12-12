@@ -1,7 +1,0 @@
-main > [hidden], .site-footer[hidden] { display: none !important; }
-body[data-chapter] main { padding-top: var(--head); }
-body[data-chapter] main > section { min-height: calc(100svh - var(--head)); }
-body[data-chapter="journey"] { background: var(--ink); }
-body[data-chapter="controls"] { background: #eef4ff; }
-body[data-chapter="global"] { background: #0c223a; }
-body[data-chapter] h2:focus { outline: none; }
